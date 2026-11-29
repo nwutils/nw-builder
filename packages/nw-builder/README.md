@@ -189,6 +189,18 @@ nwbuild({
 });
 ```
 
+Compile JS files in the app with `nwjc` and leave out their sources. The SDK is got to compile them, and the app still ships the chosen `flavor`. The target platform and arch must match the host. See [`@nwutils/builder`](../builder#compile-js-with-nwjc) for loading the `.bin` files.
+
+> [!WARNING]
+> Experimental: `compile` may change or be removed in a minor release.
+
+```javascript
+nwbuild({
+  mode: "build",
+  compile: ["secret.js", { path: "lib.js", module: true }],
+});
+```
+
 ### Package Mode
 
 > [!WARNING]
@@ -478,6 +490,7 @@ Options
 | outDir            | `string`                                                                                                                                                      | `"./out"`                                                    | Directory to store build artifacts                                                                                                   |
 | pkgDir            | `string`                                                                                                                                                      | Parent of `outDir`                                           | Directory to store packages, used in package mode. Must not be `outDir` or inside it.                                                |
 | managedManifest   | `boolean \| string \| object`                                                                                                                                 | `false`                                                      | Managed manifest                                                                                                                     |
+| compile           | `(string \| { path, module })[]`                                                                                                                              | `[]`                                                         | Experimental. JS files in the app to compile with `nwjc`, leaving out their sources. The target must match the host.                 |
 | nodeAddon         | `boolean`                                                                                                                                                     | `false`                                                      | Rebuild Node native addons                                                                                                           |
 | zip               | `boolean \| "zip" \| "tar" \| "tgz"`                                                                                                                          | `false`                                                      | If true, "zip", "tar" or "tgz" the `outDir` directory is compressed.                                                                 |
 | format            | `"AppImage" \| "deb" \| "rpm" \| "msix" \| "nsis" \| "dmg"`                                                                                                   | `"AppImage"` on Linux, `"nsis"` on Windows, `"dmg"` on MacOS | Packaged output format, used in package mode. Only `"AppImage"`, `"nsis"` and `"dmg"` are implemented today.                         |

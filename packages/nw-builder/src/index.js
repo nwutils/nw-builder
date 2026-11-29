@@ -32,6 +32,7 @@ import util from "./util.js";
  * @property {boolean | "zip" | "tar" | "tgz"}     [zip=false]                               If true, "zip", "tar" or "tgz" the outDir directory is compressed.
  * @property {boolean | string | Record<string, unknown>} [managedManifest = false]           Managed manifest mode
  * @property {boolean}                             [nativeAddon = false]                     Get Node headers. Experimental: in build and package mode, also rebuild Node native addons against NW.js 0.111.3 or later.
+ * @property {import("@nwutils/builder").CompileEntry[]} [compile = []]                       Experimental. JS files in the app to compile with `nwjc`, used in build and package mode. The SDK is got to compile them, and the app still ships the chosen `flavor`.
  * @property {boolean}                             [cli=false]                               If true the CLI is used to parse options. This option is used internally.
  * @property {string[]}                            [argv = []]                               CLI arguments passed to the NW.js process in run mode
  * @property {"AppImage" | "deb" | "rpm" | "msix" | "nsis" | "dmg"} [format]                  Experimental. Packaged output format, used in package mode. Defaults to `"AppImage"` on Linux, `"nsis"` on Windows and `"dmg"` on MacOS. Only `"AppImage"`, `"nsis"` and `"dmg"` are implemented today - `"deb"`, `"rpm"` and `"msix"` are not implemented yet.
@@ -150,6 +151,30 @@ async function nwbuild(options) {
       shaSum: resolved.shaSum,
     });
 
+    /* Only the SDK ships `nwjc`, so get it too when a normal build is compiled. */
+    if (
+      (resolved.mode === "build" || resolved.mode === "package") &&
+      (resolved.compile ?? []).length > 0 &&
+      resolved.flavor !== "sdk"
+    ) {
+      await get({
+        version: resolved.version,
+        flavor: "sdk",
+        platform: resolved.platform,
+        arch: resolved.arch,
+        downloadUrl: /** @type {"https://dl.nwjs.io"} */ (resolved.downloadUrl),
+        manifestUrl: /** @type {"https://nwjs.io/versions.json"} */ (
+          resolved.manifestUrl
+        ),
+        cacheDir: resolved.cacheDir,
+        cache: resolved.cache,
+        /* `nwjc` needs neither, and the first `get` already handled them. */
+        ffmpeg: false,
+        nativeAddon: false,
+        shaSum: resolved.shaSum,
+      });
+    }
+
     if (resolved.mode === "get") {
       // Do nothing else since we have already downloaded the binaries.
       return undefined;
@@ -194,6 +219,8 @@ async function nwbuild(options) {
         managedManifest: resolved.managedManifest,
         /* The getter above got the Node headers the builder rebuilds against. */
         nativeAddon: resolved.nativeAddon,
+        /* The SDK got above compiles these. */
+        compile: resolved.compile,
         zip: resolved.zip,
         releaseInfo: releaseInfo,
       });

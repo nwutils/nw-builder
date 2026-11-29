@@ -27,6 +27,7 @@ await build({
   glob: true,
   managedManifest: false,
   nativeAddon: false,
+  compile: [],
   zip: false,
   // The release info is from https://nwjs.io/versions.json
   releaseInfo: {
@@ -46,6 +47,34 @@ await build({
 
 Get the Node headers with `@nwutils/getter`'s `nativeAddon: true` first. With `nativeAddon: true`, the builder then runs `npm rebuild` in the built app's `node_modules` against the headers in `cacheDir`, so native addons are compiled for NW.js instead of the host Node.js. It needs NW.js 0.111.3 or later, and the target platform must match the host; otherwise the rebuild is skipped with a warning. To check the addons load, run the built app in a ChromeDriver session in CI.
 
+## Compile JS with nwjc
+
+> [!WARNING]
+> Experimental: `compile` may change or be removed in a minor release.
+
+`compile` lists JS files in the app, relative to its root, to compile with the SDK's `nwjc`, as in [Protect JavaScript Source Code](https://docs.nwjs.io/For%20Users/Advanced/Protect%20JavaScript%20Source%20Code/). Each `secret.js` becomes `secret.bin` and the source is left out, so the app can still ship the normal flavor.
+
+```javascript
+build({
+  // ...
+  compile: ["secret.js", { path: "lib.js", module: true }],
+});
+```
+
+Load them in the app:
+
+```html
+<script>
+  nw.Window.get().evalNWBin(null, "secret.bin");
+  nw.Window.get().evalNWBinModule(null, "lib.bin", "lib.js");
+</script>
+<script type="module">
+  const lib = await import("./lib.js");
+</script>
+```
+
+The NW.js SDK of the same version must be in `cacheDir`, eg. got with `@nwutils/getter`'s `flavor: "sdk"`. Compiled code only runs on the NW.js version, platform and arch it was compiled with, so the target must match the host; otherwise the build throws instead of shipping the sources.
+
 ## API Reference
 
 Options
@@ -63,6 +92,7 @@ Options
 | glob            | `boolean`                                 | If true, `srcDir` is resolved via file globbing rather than copied as-is                                  |
 | managedManifest | `boolean \| string \| object`             | Managed manifest mode                                                                                     |
 | nativeAddon     | `boolean`                                 | Experimental. Rebuild Node native addons in the app's `node_modules` against NW.js 0.111.3 or later       |
+| compile         | `(string \| { path, module })[]`          | Experimental. JS files to compile with `nwjc`, leaving out their sources                                  |
 | zip             | `false \| "zip" \| "tar" \| "tgz"`        | Compress the built application                                                                            |
 | releaseInfo     | `object`                                  | Version specific release metadata for the target runtime, e.g. `releaseInfo.components.chromium` on MacOS |
 

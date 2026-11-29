@@ -112,6 +112,7 @@ import * as GlobModule from "glob";
  * @property {"error" | "warn" | "info" | "debug"}                  [logLevel]          Specify level of logging
  * @property {boolean | string}                                      [shaSum]           If true, shasum is enabled
  * @property {boolean | string}                                      [nativeAddon]      Get Node native addons
+ * @property {import("@nwutils/builder").CompileEntry[]}             [compile]          Experimental. JS files in the app to compile with `nwjc`
  * @property {"AppImage" | "deb" | "rpm" | "msix" | "nsis" | "dmg"} [format]            Experimental. Packaged output format, used in package mode. `"deb"`, `"rpm"` and `"msix"` are not implemented yet.
  * @property {boolean | string}                                      [sign]              If true, sign the AppImage, used in package mode
  * @property {string}                                                [signKey]           GPG key to sign the AppImage with, used in package mode
