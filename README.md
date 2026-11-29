@@ -27,7 +27,7 @@ The goal is a one-command build, sign, package and publish for NW.js apps. Each 
 - **builder**
   - [ ] Install production dependencies only, and leave out development files.
 - **packager**
-  - [ ] `deb` and `rpm` packages (accepted as formats today, not yet built).
+  - [ ] `rpm` packages (accepted as a format today, not yet built).
 - **updater**
   - [ ] Update apps installed from `deb` and `rpm` packages.
 
