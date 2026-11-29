@@ -16,6 +16,73 @@ Develop, build, package and update NW.js applications for Linux, MacOS and Windo
 
 Packages and options marked **experimental** are new and may change or be removed in a minor release: [@nwutils/packager](packages/packager), [@nwutils/doctor](packages/doctor), [@nwutils/cli](packages/cli), nw-builder's package mode, `app.protocols` and `app.requestedExecutionLevel`.
 
+## Roadmap
+
+The goal is a one-command build, sign, package and publish for NW.js apps, as electron-builder is for Electron. Each package is completed first; [nw-builder](packages/nw-builder) exposes the features once they are done. [`@nwutils/updater`](https://www.npmjs.com/package/@nwutils/updater) is used alongside the packager to update installed apps.
+
+### Stage 1: Reliable builds
+
+- **getter**
+  - [ ] Time out stalled downloads and delete partial files, so a failed download can be retried.
+- **runner**
+  - [ ] Run a built app from `outDir`, not only the source, to check a build before packaging it.
+- **builder**
+  - [ ] Rebuild native Node modules for the target NW.js version (`npm rebuild --target=<version> --disturl=https://dl.nwjs.io/`, NW.js 0.111.3 and later).
+  - [ ] Warn when native modules are built for another platform than the host.
+  - [ ] Leave out the SDK's `nwjc`, `payload` and `chromedriver`, which NW.js says not to ship.
+  - [ ] Install production dependencies only, and leave out development files.
+- **packager**
+  - [ ] `deb` and `rpm` packages (accepted as formats today, not yet built).
+- **updater**
+  - [ ] Update apps installed from `deb` and `rpm` packages.
+
+### Stage 2: Trusted releases
+
+- **packager**
+  - [ ] Sign and notarize MacOS apps outside the DMG step: hardened runtime, entitlements, stapling, NW.js' helper apps.
+  - [ ] Sign Windows executables and installers (`signtool`, Azure Trusted Signing).
+  - [ ] Read signing credentials from environment variables, and sign automatically when they're set.
+- **updater**
+  - [ ] Sign update manifests and verify them, and the downloaded update, before installing.
+
+### Stage 3: Distribution
+
+- **getter**
+  - [ ] Download NW.js for several platforms and architectures in one call.
+- **runner**
+  - [ ] Start a ChromeDriver session against the app, for end-to-end tests.
+- **builder**
+  - [ ] Build for several platforms and architectures in one run.
+  - [ ] MacOS universal apps (x64 and arm64 in one bundle).
+  - [ ] Hooks before and after building (e.g. `afterBuild`).
+- **packager**
+  - [ ] Upload packages and update files to GitHub Releases or a generic server (`publish`).
+  - [ ] `msix` and a portable Windows executable.
+  - [ ] Flatpak, Snap and Pacman packages.
+  - [ ] Hooks before and after packaging and signing, and artifact name templates.
+- **updater**
+  - [ ] Differential (delta) updates.
+  - [ ] Staged rollouts.
+
+### Stage 4: NW.js-specific features
+
+- **getter**
+  - [ ] Download NW.js' Mac App Store builds.
+- **builder**
+  - [ ] Compile app code with `nwjc` and leave out the sources (per platform and NW.js version, loaded with `win.evalNWBin()`).
+  - [ ] A single-file executable on Windows and Linux (`package.nw` appended to the binary).
+  - [ ] File associations: MacOS `CFBundleDocumentTypes` and Linux MIME types.
+- **packager**
+  - [ ] Mac App Store: sign with parent and child entitlements and build the `.pkg` (as `build_mas.py` does).
+  - [ ] File associations in the Windows installer.
+  - [ ] Content verification: sign app files into `verified_contents.json` for NW.js builds with your own key ([build-tools](packages/build-tools)).
+
+### Stage 5: nw-builder
+
+- [ ] Expose every feature above through one configuration and one command.
+- [ ] `--publish` that builds, signs, packages and uploads for every configured platform.
+- [ ] Check signing credentials, native-module toolchains and packaging tools with [`@nwutils/doctor`](packages/doctor).
+
 ## Development
 
 ```sh
