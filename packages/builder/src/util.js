@@ -415,6 +415,25 @@ function compileSources({
   }
 }
 
+/**
+ * Delete the SDK-only tools NW.js says not to ship (`nwjc`, `payload` and
+ * `chromedriver`) from a built SDK app. A normal build has none of them.
+ * See https://docs.nwjs.io/For%20Users/Package%20and%20Distribute/
+ * @param  {object}                   options
+ * @param  {string}                   options.outDir    Built app's output directory
+ * @param  {"linux" | "osx" | "win"}  options.platform  Target platform
+ * @returns {void}
+ */
+function removeSdkTools({ outDir, platform }) {
+  /* Windows names each tool with an `.exe` suffix. */
+  const ext = platform === "win" ? ".exe" : "";
+  /* The tools sit at the output root, beside `nwjs.app` on MacOS. */
+  for (const tool of ["nwjc", "payload", "chromedriver"]) {
+    /* `force` makes a tool that is absent, eg. legacy `payload`, a no-op. */
+    fs.rmSync(path.resolve(outDir, `${tool}${ext}`), { force: true });
+  }
+}
+
 export default {
   PLATFORM_KV,
   ARCH_KV,
@@ -424,4 +443,5 @@ export default {
   validateProtocols,
   nativeAddonEnv,
   compileSources,
+  removeSdkTools,
 };

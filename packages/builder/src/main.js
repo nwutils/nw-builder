@@ -156,6 +156,11 @@ async function build({
     verbatimSymlinks: true,
   });
 
+  /* The SDK ships dev tools NW.js says not to distribute; a normal build has none. */
+  if (flavor === "sdk") {
+    util.removeSdkTools({ outDir, platform });
+  }
+
   const files = await util.globFiles({ srcDir, glob });
 
   const nwProjectDir = path.resolve(

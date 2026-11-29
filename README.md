@@ -25,7 +25,6 @@ The goal is a one-command build, sign, package and publish for NW.js apps. Each 
 #### Stage 1: Reliable builds
 
 - **builder**
-  - [ ] Leave out the SDK's `nwjc`, `payload` and `chromedriver`, which NW.js says not to ship.
   - [ ] Install production dependencies only, and leave out development files.
 - **packager**
   - [ ] `deb` and `rpm` packages (accepted as formats today, not yet built).
