@@ -263,14 +263,15 @@ function validateProtocols(protocols) {
 }
 
 /**
- * Environment for `npm rebuild` to compile Node native addons
- * against NW.js' Node headers, or the reason the rebuild is skipped. The
- * `npm_config_*` variables are the ones electron-builder sets for Electron.
+ * Environment for `npm rebuild` to compile Node native addons against the
+ * NW.js Node headers `@nwutils/getter` extracts with `nativeAddon: true`, or
+ * the reason the rebuild is skipped. The `npm_config_*` variables are the
+ * ones electron-builder sets for Electron.
  * @param  {object}                   options
  * @param  {string}                   options.version      NW.js version
  * @param  {"linux" | "osx" | "win"}  options.platform     Target platform
  * @param  {"ia32" | "x64" | "arm64"} options.arch         Target arch
- * @param  {string}                   [options.downloadUrl = "https://dl.nwjs.io"] Node headers server
+ * @param  {string}                   options.cacheDir     Directory the getter extracted the Node headers to
  * @param  {string}                   [options.hostPlatform = process.platform]   Host platform
  * @returns {{ env: Record<string, string> } | { reason: string }}
  * @experimental
@@ -279,7 +280,7 @@ function nativeAddonEnv({
   version,
   platform,
   arch,
-  downloadUrl = "https://dl.nwjs.io",
+  cacheDir,
   hostPlatform = process.platform,
 }) {
   if (semver.lt(version, "0.113.0")) {
@@ -287,17 +288,24 @@ function nativeAddonEnv({
       reason: `rebuilding native addons needs NW.js 0.113.0 or later, got ${version}`,
     };
   }
-  if (PLATFORM_KV[/** @type {"darwin" | "linux" | "win32"} */ (hostPlatform)] !== platform) {
+  if (
+    PLATFORM_KV[/** @type {"darwin" | "linux" | "win32"} */ (hostPlatform)] !==
+    platform
+  ) {
     return {
       reason: `native addons cannot be rebuilt for ${platform} on ${hostPlatform}`,
     };
   }
+  const nodeDir = path.resolve(cacheDir, `node-v${version}`);
+  if (fs.existsSync(nodeDir) === false) {
+    return {
+      reason: `Node headers not found at ${nodeDir}, get them with \`nativeAddon: true\``,
+    };
+  }
   return {
     env: {
+      npm_config_nodedir: nodeDir,
       npm_config_target: version,
-      npm_config_disturl: downloadUrl.startsWith("http")
-        ? downloadUrl
-        : "https://dl.nwjs.io",
       npm_config_arch: arch,
       npm_config_target_arch: arch,
       npm_config_build_from_source: "true",

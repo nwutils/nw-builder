@@ -1,21 +1,36 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { after, before, describe, it } from "node:test";
 
 import util from "../../../packages/builder/src/util.js";
 
 describe("builder/util/nativeAddonEnv", function () {
-  it("sets the npm config for NW.js 0.113.0 or later", function () {
+  let cacheDir = "";
+
+  before(async function () {
+    cacheDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "nwbuild-"));
+    await fs.promises.mkdir(path.join(cacheDir, "node-v0.121.0"));
+  });
+
+  after(async function () {
+    await fs.promises.rm(cacheDir, { recursive: true, force: true });
+  });
+
+  it("points npm at the Node headers in cacheDir", function () {
     assert.deepEqual(
       util.nativeAddonEnv({
-        version: "0.113.0",
+        version: "0.121.0",
         platform: "linux",
         arch: "x64",
+        cacheDir,
         hostPlatform: "linux",
       }),
       {
         env: {
-          npm_config_target: "0.113.0",
-          npm_config_disturl: "https://dl.nwjs.io",
+          npm_config_nodedir: path.join(cacheDir, "node-v0.121.0"),
+          npm_config_target: "0.121.0",
           npm_config_arch: "x64",
           npm_config_target_arch: "x64",
           npm_config_build_from_source: "true",
@@ -29,9 +44,13 @@ describe("builder/util/nativeAddonEnv", function () {
       version: "0.112.1",
       platform: "linux",
       arch: "x64",
+      cacheDir,
       hostPlatform: "linux",
     });
-    assert.match(/** @type {{ reason: string }} */ (result).reason, /0\.113\.0/);
+    assert.match(
+      /** @type {{ reason: string }} */ (result).reason,
+      /0\.113\.0/,
+    );
   });
 
   it("skips another platform", function () {
@@ -39,23 +58,23 @@ describe("builder/util/nativeAddonEnv", function () {
       version: "0.121.0",
       platform: "win",
       arch: "x64",
+      cacheDir,
       hostPlatform: "linux",
     });
     assert.ok("reason" in result);
   });
 
-  it("uses dl.nwjs.io for a file mirror", function () {
+  it("skips when the Node headers were not got", function () {
     const result = util.nativeAddonEnv({
-      version: "0.121.0",
-      platform: "osx",
-      arch: "arm64",
-      downloadUrl: "file:///mirror",
-      hostPlatform: "darwin",
+      version: "0.120.0",
+      platform: "linux",
+      arch: "x64",
+      cacheDir,
+      hostPlatform: "linux",
     });
-    assert.equal(
-      /** @type {{ env: Record<string, string> }} */ (result).env
-        .npm_config_disturl,
-      "https://dl.nwjs.io",
+    assert.match(
+      /** @type {{ reason: string }} */ (result).reason,
+      /Node headers not found/,
     );
   });
 });

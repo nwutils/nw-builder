@@ -193,7 +193,6 @@ async function nwbuild(options) {
         glob: resolved.glob,
         managedManifest: resolved.managedManifest,
         nativeAddon: resolved.nativeAddon,
-        downloadUrl: resolved.downloadUrl,
         zip: resolved.zip,
         releaseInfo: releaseInfo,
       });

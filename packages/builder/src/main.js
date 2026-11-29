@@ -100,8 +100,7 @@ import setOsxConfig from "./osx.js";
  * @property {LinuxRc | WinRc | OsxRc}              [app]                                       Platform specific rc
  * @property {boolean}                              [glob = true]                               File globbing
  * @property {boolean | string | object}            [managedManifest = false]                   Manage manifest
- * @property {boolean}                              [nativeAddon = false]                       Experimental. Rebuild Node native addons in the app's `node_modules` against NW.js 0.113.0 or later. Skipped when building for another platform.
- * @property {string}                               [downloadUrl = "https://dl.nwjs.io"]        Experimental. Server to get the Node headers from when rebuilding native addons.
+ * @property {boolean}                              [nativeAddon = false]                       Experimental. Rebuild Node native addons in the app's `node_modules` against NW.js 0.113.0 or later, using the Node headers `@nwutils/getter` put in `cacheDir`. Skipped when building for another platform.
  * @property {boolean | "zip" | "tar" | "tgz"}      [zip = false]                               Compress built artifacts
  * @property {object}                               [releaseInfo = {}]                          Version specific release metadata.
  */
@@ -131,7 +130,6 @@ async function build({
   glob = true,
   managedManifest = false,
   nativeAddon = false,
-  downloadUrl = "https://dl.nwjs.io",
   zip = false,
   releaseInfo = {},
 }) {
@@ -207,7 +205,7 @@ async function build({
       version,
       platform,
       arch,
-      downloadUrl,
+      cacheDir,
     });
     if ("reason" in rebuild) {
       console.warn(`Skipping native addon rebuild: ${rebuild.reason}.`);
