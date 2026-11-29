@@ -13,9 +13,9 @@ import util from "./util.js";
  * @property {"x64" | "arm64"}              [arch]             Architecture `appDir` was built for. Defaults to the host architecture.
  * @property {string}                       [outDir]           Directory the resulting `<appName>-<arch>.dmg` file is written to. Defaults to the parent directory of `appDir`.
  * @property {string}                       [volumeName]       Name of the volume the DMG mounts as. Defaults to `appName`.
- * @property {string}                       [signIdentity]     Code signing identity, eg. `"Developer ID Application: ACME (TEAMID)"`, or `"-"` to sign ad-hoc. When set, the app is signed with `codesign` before it is put in the DMG. Sign here rather than before packaging when `publish` is set, since adding `app-update.yml` changes the bundle.
+ * @property {string}                       [signIdentity]     Experimental. Code signing identity, eg. `"Developer ID Application: ACME (TEAMID)"`, or `"-"` to sign ad-hoc. When set, the app is signed with `codesign` before it is put in the DMG. Sign here rather than before packaging when `publish` is set, since adding `app-update.yml` changes the bundle.
  * @property {string}                       [version]          Version of the application, eg. `"1.2.0"`. Required when `publish` is set: it is written to the update info file `@nwutils/updater` compares against.
- * @property {import("./appImage.js").PublishOptions} [publish] Where releases are published. When set, an `app-update.yml` pointing at it is added to the app's `Contents/Resources`, and a `<appName>-<arch>-mac.zip` update archive and a `latest-mac[-<arch>].yml` update info file are written next to the DMG, for `@nwutils/updater` to self update from.
+ * @property {import("./appImage.js").PublishOptions} [publish] Experimental. Where releases are published. When set, an `app-update.yml` pointing at it is added to the app's `Contents/Resources`, and a `<appName>-<arch>-mac.zip` update archive and a `latest-mac[-<arch>].yml` update info file are written next to the DMG, for `@nwutils/updater` to self update from.
  * @property {string}                       [hdiutilPath="hdiutil"]   Path to `hdiutil`, which creates the DMG.
  * @property {string}                       [dittoPath="ditto"]       Path to `ditto`, which creates the update archive.
  * @property {string}                       [codesignPath="codesign"] Path to `codesign`, which signs the app.
@@ -38,6 +38,7 @@ import util from "./util.js";
  * @function
  * @param  {DmgOptions}  options
  * @returns {Promise<string>}  Path to the resulting `.dmg` file.
+ * @experimental
  */
 async function dmg({
   appDir,

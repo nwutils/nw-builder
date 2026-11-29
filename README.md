@@ -14,6 +14,8 @@ Develop, build, package and update NW.js applications for Linux, MacOS and Windo
 | [@nwutils/build-tools](packages/build-tools)     | Compile NW.js from source with fixes for NW.js issues, and test them. |
 | [@nwutils/upstream-diff](packages/upstream-diff) | Understand how NW.js changes upstream behaviour.                      |
 
+Packages and options marked **experimental** are new and may change or be removed in a minor release: [@nwutils/packager](packages/packager), [@nwutils/doctor](packages/doctor), [@nwutils/cli](packages/cli), nw-builder's package mode, `app.protocols` and `app.requestedExecutionLevel`.
+
 ## Development
 
 ```sh

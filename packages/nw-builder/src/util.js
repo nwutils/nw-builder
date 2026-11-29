@@ -17,7 +17,7 @@ import * as GlobModule from "glob";
  * @typedef  {object}   AppOptions
  * @property {string}   [name]                            Name of the application
  * @property {string}   [icon]                             Path to icon file
- * @property {string[] | string} [protocols]               Custom URL schemes the app handles, eg. `["myapp"]`. A comma separated string from the CLI is split into a list.
+ * @property {string[] | string} [protocols]               Experimental. Custom URL schemes the app handles, eg. `["myapp"]`. A comma separated string from the CLI is split into a list.
  * @property {string}   [genericName]                      Generic name of the application
  * @property {boolean}  [noDisplay]                        If true the application is not displayed
  * @property {string}   [comment]                          Tooltip for the entry
@@ -52,7 +52,7 @@ import * as GlobModule from "glob";
  * @property {string}   [productVersion]                   Version of the product the file is distributed with
  * @property {string}   [specialBuild]                     How this build differs from the standard version
  * @property {number}   [languageCode]                     Language identifier (LCID) of the file
- * @property {"asInvoker" | "highestAvailable" | "requireAdministrator"} [requestedExecutionLevel] Privileges the app asks Windows for when it starts
+ * @property {"asInvoker" | "highestAvailable" | "requireAdministrator"} [requestedExecutionLevel] Experimental. Privileges the app asks Windows for when it starts
  * @property {string}   [LSApplicationCategoryType]        App Store category
  * @property {string}   [CFBundleIdentifier]               Unique bundle identifier, usually reverse DNS
  * @property {string}   [CFBundleName]                     User-visible short name for the bundle
@@ -99,7 +99,7 @@ import * as GlobModule from "glob";
  * and loosely typed as supplied by the caller or CLI (eg. `cache` may arrive
  * as the string `"true"`) - `parse()` normalizes them in place.
  * @typedef  {object}                                                Options
- * @property {"get" | "run" | "build" | "package"}                  [mode]             Choose between get, run, build or package mode
+ * @property {"get" | "run" | "build" | "package"}                  [mode]             Choose between get, run, build or package mode (package mode is experimental)
  * @property {string}                                                [version]          Runtime version
  * @property {"normal" | "sdk"}                                      [flavor]           Runtime flavor
  * @property {"linux" | "osx" | "win"}                               [platform]         Host platform
@@ -112,13 +112,13 @@ import * as GlobModule from "glob";
  * @property {"error" | "warn" | "info" | "debug"}                  [logLevel]          Specify level of logging
  * @property {boolean | string}                                      [shaSum]           If true, shasum is enabled
  * @property {boolean | string}                                      [nativeAddon]      Get Node native addons
- * @property {"AppImage" | "deb" | "rpm" | "msix" | "nsis" | "dmg"} [format]            Packaged output format, used in package mode
+ * @property {"AppImage" | "deb" | "rpm" | "msix" | "nsis" | "dmg"} [format]            Experimental. Packaged output format, used in package mode. `"deb"`, `"rpm"` and `"msix"` are not implemented yet.
  * @property {boolean | string}                                      [sign]              If true, sign the AppImage, used in package mode
  * @property {string}                                                [signKey]           GPG key to sign the AppImage with, used in package mode
- * @property {import("@nwutils/packager").PublishOptions}            [publish]           Where releases are published, used in package mode
- * @property {boolean | string}                                      [updateInformation] AppImage zsync update information, used in package mode
- * @property {NsisOptions}                                           [nsis]              NSIS installer options, used in package mode
- * @property {DmgOptions}                                            [dmg]               DMG options, used in package mode
+ * @property {import("@nwutils/packager").PublishOptions}            [publish]           Experimental. Where releases are published, used in package mode
+ * @property {boolean | string}                                      [updateInformation] Experimental. AppImage zsync update information, used in package mode
+ * @property {NsisOptions}                                           [nsis]              Experimental. NSIS installer options, used in package mode
+ * @property {DmgOptions}                                            [dmg]               Experimental. DMG options, used in package mode
  * @property {string[]}                                              [argv]             CLI arguments passed to the NW.js process in run mode
  * @property {boolean | string}                                      [glob]             If true file globbing is enabled when parsing srcDir
  * @property {string | string[]}                                     [srcDir]           File paths to application code
@@ -200,7 +200,7 @@ function nsisOptions(options) {
 /**
  * DMG options that have no equivalent in `options.app`.
  * @typedef  {object}  DmgOptions
- * @property {string}  [signIdentity]  Code signing identity the app is signed with, or `"-"` to sign ad-hoc. Not signed by default.
+ * @property {string}  [signIdentity]  Experimental. Code signing identity the app is signed with, or `"-"` to sign ad-hoc. Not signed by default.
  * @property {string}  [volumeName]    Name of the volume the DMG mounts as. Defaults to `app.name`.
  * @property {string}  [hdiutilPath]   Path to `hdiutil`. Defaults to `hdiutil` on the `PATH`.
  * @property {string}  [dittoPath]     Path to `ditto`. Defaults to `ditto` on the `PATH`.

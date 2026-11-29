@@ -13,6 +13,7 @@ import util from "./util.js";
  * @param {string} options.version - Version to check (e.g., "lts", "latest", "stable")
  * @param {string} options.srcDir - Directory of the source code
  * @returns {Promise<void>}
+ * @experimental
  */
 async function doctor(options) {
   /* Node version manager */

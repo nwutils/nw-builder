@@ -21,8 +21,8 @@ import util from "./util.js";
  * @property {boolean}                      [desktopShortcut=true]   If true, create a desktop shortcut.
  * @property {boolean}                      [startMenuShortcut=true] If true, create a Start Menu shortcut.
  * @property {string}                       [makensisPath="makensis"] Path to the NSIS compiler. Defaults to `makensis` on the `PATH`.
- * @property {string[]}                     [protocols]        Custom URL schemes the app handles, eg. `["myapp"]` for `myapp://` links. The installer registers each one for the current user, so opening such a link starts `<appName>.exe` with the URL as its argument. The uninstaller removes those still pointing at this installation.
- * @property {import("./appImage.js").PublishOptions} [publish] Where releases are published. When set, an `app-update.yml` pointing at it is installed next to the executable and a `latest[-<arch>].yml` update info file is written next to the installer, for `@nwutils/updater` to self update from.
+ * @property {string[]}                     [protocols]        Experimental. Custom URL schemes the app handles, eg. `["myapp"]` for `myapp://` links. The installer registers each one for the current user, so opening such a link starts `<appName>.exe` with the URL as its argument. The uninstaller removes those still pointing at this installation.
+ * @property {import("./appImage.js").PublishOptions} [publish] Experimental. Where releases are published. When set, an `app-update.yml` pointing at it is installed next to the executable and a `latest[-<arch>].yml` update info file is written next to the installer, for `@nwutils/updater` to self update from.
  */
 
 /**
@@ -75,6 +75,7 @@ const UPDATE_WAIT_SECONDS = 60;
  * @function
  * @param  {NsisOptions}  options
  * @returns {Promise<string>}  Path to the resulting installer `.exe` file.
+ * @experimental
  */
 async function nsis({
   appDir,

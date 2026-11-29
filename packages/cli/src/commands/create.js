@@ -7,6 +7,7 @@ import url from "node:url";
  * @param {string} name - The name of the application to create.
  * @param {string} template - The template to use.
  * @param {string} outDir - The output directory.
+ * @experimental
  */
 export function create(name, template, outDir) {
   const __dirname = path.dirname(url.fileURLToPath(import.meta.url));

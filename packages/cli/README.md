@@ -4,6 +4,9 @@
 
 Command line interface for NW.js applications.
 
+> [!WARNING]
+> Experimental: this package may change or be removed in a minor release.
+
 ## Getting Started
 
 1. Install package: `npm i -g @nwutils/cli`

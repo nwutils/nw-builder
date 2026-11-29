@@ -186,6 +186,9 @@ nwbuild({
 
 ### Package Mode
 
+> [!WARNING]
+> Experimental: package mode and its options (`format`, `nsis`, `dmg`, `publish`, `updateInformation`) may change or be removed in a minor release.
+
 Builds the application, then packages the `outDir` produced by the build via
 [`@nwutils/packager`](https://www.npmjs.com/package/@nwutils/packager). `mode: "package"` resolves with the path to the resulting packaged artifact instead of `undefined`.
 
@@ -264,6 +267,9 @@ With the CLI, pass `--publish.provider=github --publish.owner=nwutils
 the `generic` provider and more details.
 
 #### Deep links
+
+> [!WARNING]
+> Experimental: `app.protocols` may change or be removed in a minor release.
 
 Set `app.protocols` to the custom URL schemes the app handles, eg. `["myapp"]`
 for `myapp://` links. Schemes are lowercase, and ones the browser or the OS
@@ -502,7 +508,7 @@ This object defines additional properties used for building for a specific platf
 | `productVersion`          | `string` | Value of `version` in NW.js manifest                       | Version of the product with which the file is distributed—for example, 3.10 or 5.00.RC2.                                                                                                                                                                    |
 | `specialBuild`            | `string` | `undefined`                                                | Text that specifies how this version of the file differs from the standard version—for example, Private build for TESTER1 solving mouse problems on M250 and M250E computers.                                                                               |
 | `languageCode`            | `number` | `1033`                                                     | Language of the file, defined by Microsoft, see [MS-OE376](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oe376)6c085406-a698-4e12-9d4d-c3b0ee3dbc4a                                                                                       |
-| `requestedExecutionLevel` | `string` | `"asInvoker"`                                              | Privileges the app asks Windows for when it starts: `"asInvoker"`, `"highestAvailable"` or `"requireAdministrator"`. `"requireAdministrator"` shows a UAC prompt on every launch.                                                                           |
+| `requestedExecutionLevel` | `string` | `"asInvoker"`                                              | Experimental. Privileges the app asks Windows for when it starts: `"asInvoker"`, `"highestAvailable"` or `"requireAdministrator"`. `"requireAdministrator"` shows a UAC prompt on every launch.                                                             |
 
 #### Linux-specific options (`LinuxRc`)
 
