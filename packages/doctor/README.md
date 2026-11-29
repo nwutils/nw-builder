@@ -4,6 +4,9 @@
 
 Detect and configure Linux, MacOS and Windows platforms for NW.js development.
 
+> [!WARNING]
+> Experimental: this package may change or be removed in a minor release.
+
 ## Getting Started
 
 1. `npm i` to install third party dependencies

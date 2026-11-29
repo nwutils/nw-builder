@@ -81,7 +81,8 @@ export default defineConfig([
     rules: {
       "jsdoc/check-param-names": "error",
       "jsdoc/check-property-names": "error",
-      "jsdoc/check-tag-names": "error",
+      /* `@experimental` marks APIs that may change in a minor release. */
+      "jsdoc/check-tag-names": ["error", { definedTags: ["experimental"] }],
       "jsdoc/check-types": "error",
       "jsdoc/require-param": "error",
       "jsdoc/require-param-name": "error",

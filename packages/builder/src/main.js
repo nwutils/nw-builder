@@ -38,7 +38,7 @@ import setOsxConfig from "./osx.js";
  * @property {string}   startupWMClass        If specified, it is known that the application will map at least one window with the given string as its WM class or WM name hin
  * @property {boolean}  prefersNonDefaultGPU  If true, the application prefers to be run on a more powerful discrete GPU if available.
  * @property {string}   singleMainWindow      If true, the application has a single main window, and does not support having an additional one opened.
- * @property {string[]} [protocols]           Custom URL schemes the app handles, eg. `["myapp"]` for `myapp://` links. Adds `x-scheme-handler/<scheme>` to `MimeType`, and `%U` to `Exec` so the URL reaches the app.
+ * @property {string[]} [protocols]           Experimental. Custom URL schemes the app handles, eg. `["myapp"]` for `myapp://` links. Adds `x-scheme-handler/<scheme>` to `MimeType`, and `%U` to `Exec` so the URL reaches the app.
  */
 
 /**
@@ -56,7 +56,7 @@ import setOsxConfig from "./osx.js";
  * @property {string} CFBundleShortVersionString      The release or version number of the bundle.
  * @property {string} NSHumanReadableCopyright        A human-readable copyright notice for the bundle.
  * @property {string} NSLocalNetworkUsageDescription  A human-readable description of why the application needs access to the local network.
- * @property {string[]} [protocols]                   Custom URL schemes the app handles, eg. `["myapp"]` for `myapp://` links. Written to `Info.plist` as `CFBundleURLTypes`; MacOS registers them once the app has been opened.
+ * @property {string[]} [protocols]                   Experimental. Custom URL schemes the app handles, eg. `["myapp"]` for `myapp://` links. Written to `Info.plist` as `CFBundleURLTypes`; MacOS registers them once the app has been opened.
  * @property {boolean} LSFileQuarantineEnabled        Whether the app is subject to Gatekeeper file quarantine. See https://github.com/nwjs/nw.js/issues/7646
  */
 
@@ -83,8 +83,8 @@ import setOsxConfig from "./osx.js";
  * @property {string} productVersion    Version of the product with which the file is distributed—for example, 3.10 or 5.00.RC2. This string is required.
  * @property {string} specialBuild      Text that specifies how this version of the file differs from the standard version—for example, Private build for TESTER1 solving mouse problems on M250 and M250E computers. This string should be present only if VS_FF_SPECIALBUILD is specified in the fileflags parameter of the root block.
  * @property {number} languageCode      Language identifier (LCID) of the file, defined by Microsoft, see: https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oe376/6c085406-a698-4e12-9d4d-c3b0ee3dbc4a
- * @property {string[]} [protocols]     Custom URL schemes the app handles, eg. `["myapp"]`. Windows only registers them on install, so they take effect through `@nwutils/packager`'s NSIS installer.
- * @property {"asInvoker" | "highestAvailable" | "requireAdministrator"} [requestedExecutionLevel] Privileges the app asks Windows for when it starts, written to the executable's application manifest. `"requireAdministrator"` shows a UAC prompt on every launch. Defaults to NW.js' `"asInvoker"`.
+ * @property {string[]} [protocols]     Experimental. Custom URL schemes the app handles, eg. `["myapp"]`. Windows only registers them on install, so they take effect through `@nwutils/packager`'s NSIS installer.
+ * @property {"asInvoker" | "highestAvailable" | "requireAdministrator"} [requestedExecutionLevel] Experimental. Privileges the app asks Windows for when it starts, written to the executable's application manifest. `"requireAdministrator"` shows a UAC prompt on every launch. Defaults to NW.js' `"asInvoker"`.
  */
 
 /**

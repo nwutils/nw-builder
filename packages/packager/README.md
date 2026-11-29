@@ -4,16 +4,19 @@
 
 Package NW.js applications for Linux, MacOS and Windows.
 
+> [!WARNING]
+> Experimental: this package and its options may change or be removed in a minor release.
+
 Supported output formats, selected via `format`:
 
-| Format     | Platform | Status      |
-| ---------- | -------- | ----------- |
-| `AppImage` | Linux    | Implemented |
-| `deb`      | Linux    | Planned     |
-| `rpm`      | Linux    | Planned     |
-| `msix`     | Windows  | Planned     |
-| `nsis`     | Windows  | Implemented |
-| `dmg`      | MacOS    | Implemented |
+| Format     | Platform | Status          |
+| ---------- | -------- | --------------- |
+| `AppImage` | Linux    | Implemented     |
+| `deb`      | Linux    | Not implemented |
+| `rpm`      | Linux    | Not implemented |
+| `msix`     | Windows  | Not implemented |
+| `nsis`     | Windows  | Implemented     |
+| `dmg`      | MacOS    | Implemented     |
 
 ## Getting Started
 

@@ -8,7 +8,7 @@ export type SupportedPlatform = "linux" | "osx" | "win";
 export interface Options<P extends SupportedPlatform = SupportedPlatform> {
   /** String of space separated glob patterns which correspond to NW app code */
   srcDir?: "./" | string;
-  /** Run, build or package application */
+  /** Run, build or package application. Package mode is experimental. */
   mode?: "build" | "get" | "run" | "package";
   /** NW runtime version */
   version?: "latest" | "stable" | string;
@@ -44,13 +44,21 @@ export interface Options<P extends SupportedPlatform = SupportedPlatform> {
   logLevel?: "error" | "warn" | "info" | "debug";
   /** Managed manifest */
   managedManifest?: boolean | string | object;
-  /** Packaged output format, used in package mode. Defaults to `"AppImage"` on Linux, `"nsis"` on Windows and `"dmg"` on MacOS. Only `"AppImage"`, `"nsis"` and `"dmg"` are implemented today - the others are reserved. */
+  /** Packaged output format, used in package mode. Defaults to `"AppImage"` on Linux, `"nsis"` on Windows and `"dmg"` on MacOS. Only `"AppImage"`, `"nsis"` and `"dmg"` are implemented today - `"deb"`, `"rpm"` and `"msix"` are not implemented yet.
+   * @experimental
+   */
   format?: "AppImage" | "deb" | "rpm" | "msix" | "nsis" | "dmg";
-  /** NSIS installer options, used in package mode. The installer's version, publisher, copyright and `.ico` icon come from `app`. */
+  /** NSIS installer options, used in package mode. The installer's version, publisher, copyright and `.ico` icon come from `app`.
+   * @experimental
+   */
   nsis?: NsisOptions;
-  /** DMG options, used in package mode. Build on a MacOS host. With `publish`, the version comes from `app.CFBundleShortVersionString`. */
+  /** DMG options, used in package mode. Build on a MacOS host. With `publish`, the version comes from `app.CFBundleShortVersionString`.
+   * @experimental
+   */
   dmg?: DmgOptions;
-  /** Where releases are published, used in package mode. Makes the AppImage, NSIS installation or DMG app self updatable with `@nwutils/updater`. */
+  /** Where releases are published, used in package mode. Makes the AppImage, NSIS installation or DMG app self updatable with `@nwutils/updater`.
+   * @experimental
+   */
   publish?: PublishOptions;
 }
 
@@ -73,7 +81,9 @@ export type PublishOptions =
 
 /** DMG options that have no equivalent in `app` */
 export interface DmgOptions {
-  /** Code signing identity the app is signed with, eg. `"Developer ID Application: ACME (TEAMID)"`, or `"-"` to sign ad-hoc. Not signed by default. Sign here rather than before packaging when `publish` is set. */
+  /** Code signing identity the app is signed with, eg. `"Developer ID Application: ACME (TEAMID)"`, or `"-"` to sign ad-hoc. Not signed by default. Sign here rather than before packaging when `publish` is set.
+   * @experimental
+   */
   signIdentity?: string;
   /** Name of the volume the DMG mounts as. Defaults to `app.name`. */
   volumeName?: string;
@@ -149,10 +159,14 @@ export interface WindowsAppOptions {
   specialBuild?: string;
   /** Language of the file, defined by Microsoft, see: https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oe376/6c085406-a698-4e12-9d4d-c3b0ee3dbc4a */
   languageCode?: number;
-  /** Privileges the app asks Windows for when it starts, written to the executable's application manifest. `"requireAdministrator"` shows a UAC prompt on every launch. Defaults to NW.js' `"asInvoker"`. */
+  /** Privileges the app asks Windows for when it starts, written to the executable's application manifest. `"requireAdministrator"` shows a UAC prompt on every launch. Defaults to NW.js' `"asInvoker"`.
+   * @experimental
+   */
   requestedExecutionLevel?:
     "asInvoker" | "highestAvailable" | "requireAdministrator";
-  /** Custom URL schemes the app handles, eg. `["myapp"]` for `myapp://` links. See "Deep links" in the README. */
+  /** Custom URL schemes the app handles, eg. `["myapp"]` for `myapp://` links. See "Deep links" in the README.
+   * @experimental
+   */
   protocols?: string[];
 }
 
@@ -204,7 +218,9 @@ export interface LinuxAppOptions {
   prefersNonDefaultGPU?: boolean;
   /** If true, the application has a single main window, and does not support having an additional one opened. */
   singleMainWindow?: string;
-  /** Custom URL schemes the app handles, eg. `["myapp"]` for `myapp://` links. See "Deep links" in the README. */
+  /** Custom URL schemes the app handles, eg. `["myapp"]` for `myapp://` links. See "Deep links" in the README.
+   * @experimental
+   */
   protocols?: string[];
 }
 
@@ -236,7 +252,9 @@ export interface OsxAppOptions {
   NSHumanReadableCopyright?: string;
   /** A human-readable description of why the application needs access to the local network. */
   NSLocalNetworkUsageDescription?: string;
-  /** Custom URL schemes the app handles, eg. `["myapp"]` for `myapp://` links. See "Deep links" in the README. */
+  /** Custom URL schemes the app handles, eg. `["myapp"]` for `myapp://` links. See "Deep links" in the README.
+   * @experimental
+   */
   protocols?: string[];
   /** A Boolean value indicating whether the files this app creates are quarantined by default. */
   LSFileQuarantineEnabled?: boolean;

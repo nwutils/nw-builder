@@ -8,8 +8,9 @@ import util from "./util.js";
  *
  * `AppImage`, `deb` and `rpm` package a Linux build. `MSIX` and `NSIS`
  * package a Windows build. `dmg` packages a MacOS build. `"AppImage"`,
- * `"nsis"` and `"dmg"` are implemented today - the others are reserved so
- * this option doesn't need to change shape once they land.
+ * `"nsis"` and `"dmg"` are implemented today - `"deb"`, `"rpm"` and `"msix"`
+ * are not implemented yet, and are accepted so this option doesn't need to
+ * change shape once they land.
  * @typedef {"AppImage" | "deb" | "rpm" | "msix" | "nsis" | "dmg"} PackageFormat
  */
 
@@ -24,6 +25,7 @@ import util from "./util.js";
  * @function
  * @param  {{format: PackageFormat} & Record<string, any>}  options  `format`, plus the options the matching packager (eg. `appImage`, `nsis` or `dmg`) expects.
  * @returns {Promise<string>}  Path to the resulting packaged artifact.
+ * @experimental
  */
 async function packager({ format, ...options }) {
   switch (format) {

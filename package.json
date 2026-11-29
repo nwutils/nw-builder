@@ -2,6 +2,16 @@
   "name": "nwutils",
   "private": true,
   "description": "Monorepo for nw-builder and the NW.js tooling packages it depends on.",
+  "author": {
+    "name": "Steffen Müller",
+    "url": "https://www.mllrsohn.com/"
+  },
+  "maintainers": [
+    {
+      "name": "Ayushman Chhabra",
+      "url": "https://ayushmanchhabra.com/"
+    }
+  ],
   "license": "MIT",
   "homepage": "https://github.com/nwutils/nw-builder",
   "repository": {
