@@ -89,8 +89,10 @@ import setOsxConfig from "./osx.js";
 
 /**
  * @typedef {string | { path: string, module?: boolean }} CompileEntry
- * A JS file in the app to compile with `nwjc`, relative to the app's root.
- * `module: true` compiles an ES module, loaded with `win.evalNWBinModule()`.
+ * A JS file in the app to compile with `nwjc`, relative to the app's root. A
+ * `.mjs` file is compiled as an ES module and a `.cjs` as a script; set
+ * `module` to override, eg. for a `.js` ES module. A module is loaded with
+ * `win.evalNWBinModule()`, a script with `win.evalNWBin()`.
  */
 
 /**

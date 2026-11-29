@@ -189,7 +189,7 @@ nwbuild({
 });
 ```
 
-Compile JS files in the app with `nwjc` and leave out their sources. The SDK is got to compile them, and the app still ships the chosen `flavor`. The target platform and arch must match the host. See [`@nwutils/builder`](../builder#compile-js-with-nwjc) for loading the `.bin` files.
+Compile JS files in the app with `nwjc` and leave out their sources. A `.mjs` is compiled as an ES module and a `.cjs` as a script; set `module` for a `.js`. The SDK is got to compile them, and the app still ships the chosen `flavor`. The target platform and arch must match the host. See [`@nwutils/builder`](../builder#compile-js-with-nwjc) for loading the `.bin` files.
 
 > [!WARNING]
 > Experimental: `compile` may change or be removed in a minor release.
@@ -197,7 +197,7 @@ Compile JS files in the app with `nwjc` and leave out their sources. The SDK is 
 ```javascript
 nwbuild({
   mode: "build",
-  compile: ["secret.js", { path: "lib.js", module: true }],
+  compile: ["app.cjs", "lib.mjs", { path: "secret.js", module: true }],
 });
 ```
 

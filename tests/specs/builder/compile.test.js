@@ -31,6 +31,8 @@ describe("builder/util/compileSources", function () {
     fs.mkdirSync(path.join(appDir, "lib"), { recursive: true });
     fs.writeFileSync(path.join(appDir, "secret.js"), "");
     fs.writeFileSync(path.join(appDir, "lib", "mod.js"), "");
+    fs.writeFileSync(path.join(appDir, "esm.mjs"), "");
+    fs.writeFileSync(path.join(appDir, "common.cjs"), "");
     /* A fake nwjc that records its arguments in the `.bin`, so no SDK download is needed. */
     fs.mkdirSync(path.join(cacheDir, "nwjs-sdk-v0.121.0-linux-x64"), {
       recursive: true,
@@ -67,6 +69,33 @@ describe("builder/util/compileSources", function () {
       /* A module compiles with `--nw-module`. */
       assert.match(
         fs.readFileSync(path.join(appDir, "lib", "mod.bin"), "utf8"),
+        /^--nw-module /,
+      );
+    },
+  );
+
+  /* The fake nwjc is a shell script, which Windows cannot run. */
+  it(
+    "infers --nw-module from the extension",
+    { skip: process.platform === "win32" },
+    function () {
+      util.compileSources({
+        ...base,
+        files: ["common.cjs", "esm.mjs", { path: "secret.js", module: true }],
+      });
+      /* `.cjs` is a script, so no `--nw-module`. */
+      assert.doesNotMatch(
+        fs.readFileSync(path.join(appDir, "common.bin"), "utf8"),
+        /--nw-module/,
+      );
+      /* `.mjs` is a module, so `--nw-module` even without the flag. */
+      assert.match(
+        fs.readFileSync(path.join(appDir, "esm.bin"), "utf8"),
+        /^--nw-module /,
+      );
+      /* The explicit flag overrides a `.js` extension. */
+      assert.match(
+        fs.readFileSync(path.join(appDir, "secret.bin"), "utf8"),
         /^--nw-module /,
       );
     },

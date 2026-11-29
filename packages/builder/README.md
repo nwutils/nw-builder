@@ -54,10 +54,12 @@ Get the Node headers with `@nwutils/getter`'s `nativeAddon: true` first. With `n
 
 `compile` lists JS files in the app, relative to its root, to compile with the SDK's `nwjc`, as in [Protect JavaScript Source Code](https://docs.nwjs.io/For%20Users/Advanced/Protect%20JavaScript%20Source%20Code/). Each `secret.js` becomes `secret.bin` and the source is left out, so the app can still ship the normal flavor.
 
+A `.mjs` file is compiled as an ES module and a `.cjs` as a script. For a `.js` file, set `module` to say which it is (it defaults to a script). A module is loaded with `win.evalNWBinModule()`, a script with `win.evalNWBin()`.
+
 ```javascript
 build({
   // ...
-  compile: ["secret.js", { path: "lib.js", module: true }],
+  compile: ["app.cjs", "lib.mjs", { path: "secret.js", module: true }],
 });
 ```
 

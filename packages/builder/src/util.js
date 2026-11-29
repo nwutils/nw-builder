@@ -393,18 +393,23 @@ function compileSources({
         `Expected each of "options.compile" to exist in the app. Received: ${JSON.stringify(filePath)}`,
       );
     }
+    /** The file's extension, to tell an ES module from a script. @type {string} */
+    const ext = path.extname(src);
+    /** Whether to compile as an ES module: the flag wins, else `.mjs` is a module and `.cjs` a script. @type {boolean} */
+    const isModule =
+      typeof file === "object" && file.module !== undefined
+        ? file.module
+        : ext === ".mjs";
     /** `secret.js` becomes `secret.bin`, as in the NW.js docs. @type {string} */
     const bin = path.join(
       path.dirname(src),
-      `${path.basename(src, path.extname(src))}.bin`,
+      `${path.basename(src, ext)}.bin`,
     );
     /* `nwjc <source> <binary>`, as in the NW.js docs. */
     child_process.execFileSync(
       nwjc,
       /* ES modules need `--nw-module`, per the NW.js docs. */
-      typeof file === "object" && file.module === true
-        ? ["--nw-module", src, bin]
-        : [src, bin],
+      isModule ? ["--nw-module", src, bin] : [src, bin],
       /* Show nwjc's output, so a syntax error explains itself. */
       { stdio: "inherit" },
     );
