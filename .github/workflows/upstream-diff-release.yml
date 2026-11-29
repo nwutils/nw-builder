@@ -16,6 +16,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
 
@@ -57,10 +58,6 @@ jobs:
           git ls-remote --exit-code --tags https://github.com/nodejs/node "refs/tags/v${{ steps.bump.outputs.node }}"
           git ls-remote --exit-code --tags https://github.com/v8/v8 "refs/tags/${{ steps.bump.outputs.v8 }}"
 
-      - name: Make patches
-        if: steps.branch.outputs.open == 'false'
-        run: bash scripts/patch
-
       - name: Commit, push and open PR
         if: steps.branch.outputs.open == 'false'
         env:
@@ -75,7 +72,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           git checkout -B "$BRANCH"
-          git add scripts/patch README.md patches/*.patch
+          git add scripts/patch README.md
           git commit -m "chore(upstream-diff): update NW.js to version $NW"
           git push --force origin "$BRANCH"
 
@@ -89,3 +86,7 @@ jobs:
           - V8: $V8" \
             --base main \
             --head "$BRANCH"
+
+          # Make the patches in the pull request. One opened with
+          # GITHUB_TOKEN doesn't trigger pull_request workflows itself.
+          gh workflow run ci-upstream-diff.yml --ref "$BRANCH"

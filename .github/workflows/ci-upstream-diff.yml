@@ -1,0 +1,53 @@
+name: CI - @nwutils/upstream-diff
+
+# Makes the patches in the pull request that upstream-diff-release.yml opens
+# for a new NW.js version. That workflow starts this one on the pull
+# request's branch: a pull request opened with GITHUB_TOKEN doesn't trigger
+# pull_request workflows itself.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ci-upstream-diff-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    working-directory: packages/upstream-diff
+
+jobs:
+  patch:
+    runs-on: ubuntu-24.04
+    # Only the version checker's branches, and only in this repository.
+    if: >-
+      github.repository_owner == 'nwutils' &&
+      startsWith(github.head_ref || github.ref_name, 'upstream-diff/nw-') &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+
+      - name: Make patches
+        run: bash scripts/patch
+
+      - name: Commit patches
+        run: |
+          git add patches/*.patch
+          if git diff --cached --quiet; then
+            echo "Patches are up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(upstream-diff): update NW.js patches"
+          git push
