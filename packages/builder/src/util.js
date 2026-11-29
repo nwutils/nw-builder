@@ -1,3 +1,4 @@
+import child_process from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -321,6 +322,99 @@ function nativeAddonEnv({
   };
 }
 
+/**
+ * Compile JS files in the built app with the SDK's `nwjc` into `.bin` files
+ * next to them, loaded with `win.evalNWBin()`, and delete the sources.
+ * See https://docs.nwjs.io/For%20Users/Advanced/Protect%20JavaScript%20Source%20Code/
+ * @param  {object}                   options
+ * @param  {import("./main.js").CompileEntry[]} options.files  Files to compile
+ * @param  {string}                   options.appDir        Built app's root, eg. `package.nw`
+ * @param  {string}                   options.version       NW.js version
+ * @param  {"linux" | "osx" | "win"}  options.platform      Target platform
+ * @param  {"ia32" | "x64" | "arm64"} options.arch          Target arch
+ * @param  {string}                   options.cacheDir      Directory `@nwutils/getter` extracted the SDK to
+ * @param  {string}                   [options.hostPlatform = process.platform]  Host platform
+ * @param  {string}                   [options.hostArch = process.arch]          Host arch
+ * @returns {void}
+ * @experimental
+ */
+function compileSources({
+  files,
+  appDir,
+  version,
+  platform,
+  arch,
+  cacheDir,
+  /* Defaults to the real host, and lets tests pretend to be another one. */
+  hostPlatform = process.platform,
+  /* Defaults to the real host, and lets tests pretend to be another one. */
+  hostArch = process.arch,
+}) {
+  /* Throw instead of skipping, since skipping would ship the sources. */
+  if (
+    PLATFORM_KV[/** @type {"darwin" | "linux" | "win32"} */ (hostPlatform)] !==
+      platform ||
+    ARCH_KV[/** @type {"x64" | "ia32" | "arm64"} */ (hostArch)] !== arch
+  ) {
+    throw new Error(
+      `Expected "options.compile" to target the host, since nwjc output only runs on its own platform and arch. Received: ${platform} ${arch} on ${hostPlatform} ${hostArch}`,
+    );
+  }
+  /** Where `@nwutils/getter` extracts the SDK, which alone ships `nwjc`. @type {string} */
+  const sdkDir = path.resolve(
+    cacheDir,
+    `nwjs-sdk-v${version}-${platform}-${arch}`,
+  );
+  /** `nwjc` sits at the SDK's root, with an `.exe` on Windows. @type {string} */
+  const nwjc = path.resolve(sdkDir, platform === "win" ? "nwjc.exe" : "nwjc");
+  /* Name the missing SDK, which is clearer than a failed spawn. */
+  if (fs.existsSync(nwjc) === false) {
+    throw new Error(
+      `Expected nwjc at ${nwjc}. Get the NW.js ${version} SDK first.`,
+    );
+  }
+  /* Each file gets its own `.bin`, which the app loads one by one. */
+  for (const file of files) {
+    /** The path, whether given as a string or an object. @type {string} */
+    const filePath = typeof file === "string" ? file : file.path;
+    /** Absolute source path, so it can be checked to be inside the app. @type {string} */
+    const src = path.resolve(appDir, filePath);
+    /** Relative to the app, to catch paths that escape it. @type {string} */
+    const rel = path.relative(appDir, src);
+    /* The source is deleted below, so never touch files outside the app. */
+    if (rel === "" || rel.startsWith("..") || path.isAbsolute(rel)) {
+      throw new Error(
+        `Expected each of "options.compile" to be a file inside the app. Received: ${JSON.stringify(filePath)}`,
+      );
+    }
+    /* Name the missing file, which is clearer than nwjc's own error. */
+    if (fs.existsSync(src) === false) {
+      throw new Error(
+        `Expected each of "options.compile" to exist in the app. Received: ${JSON.stringify(filePath)}`,
+      );
+    }
+    /** The file's extension, to tell an ES module from a script. @type {string} */
+    const ext = path.extname(src);
+    /** Whether to compile as an ES module: the flag wins, else `.mjs` is a module and `.cjs` a script. @type {boolean} */
+    const isModule =
+      typeof file === "object" && file.module !== undefined
+        ? file.module
+        : ext === ".mjs";
+    /** `secret.js` becomes `secret.bin`, as in the NW.js docs. @type {string} */
+    const bin = path.join(path.dirname(src), `${path.basename(src, ext)}.bin`);
+    /* `nwjc <source> <binary>`, as in the NW.js docs. */
+    child_process.execFileSync(
+      nwjc,
+      /* ES modules need `--nw-module`, per the NW.js docs. */
+      isModule ? ["--nw-module", src, bin] : [src, bin],
+      /* Show nwjc's output, so a syntax error explains itself. */
+      { stdio: "inherit" },
+    );
+    /* Shipping the source next to its `.bin` would defeat compiling it. */
+    fs.rmSync(src);
+  }
+}
+
 export default {
   PLATFORM_KV,
   ARCH_KV,
@@ -329,4 +423,5 @@ export default {
   copyGlobFiles,
   validateProtocols,
   nativeAddonEnv,
+  compileSources,
 };

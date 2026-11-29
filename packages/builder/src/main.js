@@ -88,6 +88,14 @@ import setOsxConfig from "./osx.js";
  */
 
 /**
+ * @typedef {string | { path: string, module?: boolean }} CompileEntry
+ * A JS file in the app to compile with `nwjc`, relative to the app's root. A
+ * `.mjs` file is compiled as an ES module and a `.cjs` as a script; set
+ * `module` to override, eg. for a `.js` ES module. A module is loaded with
+ * `win.evalNWBinModule()`, a script with `win.evalNWBin()`.
+ */
+
+/**
  * @typedef {object} BuildOptions
  * @property {string | "latest" | "stable" | "lts"} [version = "latest"]                        Runtime version
  * @property {"normal" | "sdk"}                     [flavor = "normal"]                         Build flavor
@@ -101,6 +109,7 @@ import setOsxConfig from "./osx.js";
  * @property {boolean}                              [glob = true]                               File globbing
  * @property {boolean | string | object}            [managedManifest = false]                   Manage manifest
  * @property {boolean}                              [nativeAddon = false]                       Experimental. Rebuild Node native addons in the app's `node_modules` against NW.js 0.111.3 or later, using the Node headers `@nwutils/getter` put in `cacheDir`. Skipped when building for another platform.
+ * @property {CompileEntry[]}                       [compile = []]                              Experimental. JS files in the app to compile with the SDK's `nwjc` into `.bin` files, loaded with `win.evalNWBin()`. Their sources are left out. Needs the NW.js SDK in `cacheDir`, and the target platform and arch to match the host.
  * @property {boolean | "zip" | "tar" | "tgz"}      [zip = false]                               Compress built artifacts
  * @property {object}                               [releaseInfo = {}]                          Version specific release metadata.
  */
@@ -130,6 +139,7 @@ async function build({
   glob = true,
   managedManifest = false,
   nativeAddon = false,
+  compile = [],
   zip = false,
   releaseInfo = {},
 }) {
@@ -221,6 +231,18 @@ async function build({
         stdio: "inherit",
       });
     }
+  }
+
+  /* Compile after native addons, so `nwjc` sees the app as it ships, and before the MacOS app is renamed. */
+  if (compile.length > 0) {
+    util.compileSources({
+      files: compile,
+      appDir: nwProjectDir,
+      version,
+      platform,
+      arch,
+      cacheDir,
+    });
   }
 
   if (platform === "linux") {

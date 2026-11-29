@@ -48,6 +48,10 @@ export interface Options<P extends SupportedPlatform = SupportedPlatform> {
    * @experimental
    */
   nativeAddon?: boolean;
+  /** JS files in the app to compile with `nwjc`, used in build and package mode. The SDK is got to compile them, and the app still ships the chosen `flavor`.
+   * @experimental
+   */
+  compile?: (string | { path: string; module?: boolean })[];
   /** Packaged output format, used in package mode. Defaults to `"AppImage"` on Linux, `"nsis"` on Windows and `"dmg"` on MacOS. Only `"AppImage"`, `"nsis"` and `"dmg"` are implemented today - `"deb"`, `"rpm"` and `"msix"` are not implemented yet.
    * @experimental
    */

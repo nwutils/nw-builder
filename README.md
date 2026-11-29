@@ -65,7 +65,6 @@ The goal is a one-command build, sign, package and publish for NW.js apps. Each 
 - **getter**
   - [ ] Download NW.js' Mac App Store builds.
 - **builder**
-  - [ ] Compile app code with `nwjc` and leave out the sources (per platform and NW.js version, loaded with `win.evalNWBin()`).
   - [ ] A single-file executable on Windows and Linux (`package.nw` appended to the binary).
   - [ ] File associations: MacOS `CFBundleDocumentTypes` and Linux MIME types.
 - **packager**
