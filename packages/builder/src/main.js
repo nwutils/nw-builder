@@ -311,12 +311,18 @@ const manageManifest = async ({ nwPkg, managedManifest, outDir, platform }) => {
     platform !== "osx" ? "package.nw" : "nwjs.app/Contents/Resources/app.nw",
   );
 
+  /* Leave out development files before installing, so the fresh node_modules survives. */
+  util.removeDevFiles({ dir: cwd });
+
   if (manifest.packageManager.startsWith("npm")) {
-    child_process.execSync("npm install", { cwd });
+    /* `--omit=dev` installs production dependencies only. */
+    child_process.execSync("npm install --omit=dev", { cwd });
   } else if (manifest.packageManager.startsWith("yarn")) {
-    child_process.execSync("yarn install", { cwd });
+    /* `--production` installs production dependencies only. */
+    child_process.execSync("yarn install --production", { cwd });
   } else if (manifest.packageManager.startsWith("pnpm")) {
-    child_process.execSync("pnpm install", { cwd });
+    /* `--prod` installs production dependencies only. */
+    child_process.execSync("pnpm install --prod", { cwd });
   }
 };
 

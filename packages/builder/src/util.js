@@ -434,6 +434,61 @@ function removeSdkTools({ outDir, platform }) {
   }
 }
 
+/**
+ * Delete development files from a built app, keeping only what `npm` would
+ * publish, ie. the `files` allowlist or everything not covered by
+ * `.npmignore`, plus files npm always includes. Runs before the production
+ * install, so `node_modules` is restored afterwards.
+ * See https://docs.npmjs.com/cli/commands/npm-pack
+ * @param  {object} options
+ * @param  {string} options.dir  The built app's directory, with its manifest
+ * @returns {void}
+ */
+function removeDevFiles({ dir }) {
+  /** The files npm would publish, as `npm pack` reports them. @type {string} */
+  const packed = child_process.execSync("npm pack --dry-run --json", {
+    cwd: dir,
+    encoding: "utf8",
+    /* Keep npm's own progress off stdout, so the JSON parses. */
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  /** The parsed report: an array in npm 10, an object keyed by name in npm 12. @type {unknown} */
+  const report = JSON.parse(packed);
+  /** The one packed package, whichever shape npm used. @type {{ files: { path: string }[] }} */
+  const pkg = Array.isArray(report)
+    ? report[0]
+    : Object.values(/** @type {Record<string, object>} */ (report))[0];
+  /** Publish paths, posix and relative to `dir`, for lookup. @type {Set<string>} */
+  const keep = new Set(
+    pkg.files.map((/** @type {{ path: string }} */ file) => file.path),
+  );
+  /** Every file in the app, deepest first so directories empty before removal. @type {string[]} */
+  const entries = fs
+    .readdirSync(dir, { recursive: true })
+    .map((entry) => entry.toString())
+    .sort()
+    .reverse();
+  for (const entry of entries) {
+    /** The entry as npm lists it: relative and posix. @type {string} */
+    const rel = entry.split(path.sep).join("/");
+    /** Absolute path, to stat and remove. @type {string} */
+    const abs = path.join(dir, entry);
+    /* node_modules is reinstalled next, so never prune it here. */
+    if (rel === "node_modules" || rel.startsWith("node_modules/")) {
+      continue;
+    }
+    if (fs.statSync(abs).isDirectory()) {
+      /* Remove a directory only once npm published nothing under it. */
+      if (fs.readdirSync(abs).length === 0) {
+        fs.rmdirSync(abs);
+      }
+    } else if (keep.has(rel) === false) {
+      /* A file npm would not publish is a development file. */
+      fs.rmSync(abs);
+    }
+  }
+}
+
 export default {
   PLATFORM_KV,
   ARCH_KV,
@@ -444,4 +499,5 @@ export default {
   nativeAddonEnv,
   compileSources,
   removeSdkTools,
+  removeDevFiles,
 };
