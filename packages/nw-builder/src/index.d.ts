@@ -44,7 +44,7 @@ export interface Options<P extends SupportedPlatform = SupportedPlatform> {
   logLevel?: "error" | "warn" | "info" | "debug";
   /** Managed manifest */
   managedManifest?: boolean | string | object;
-  /** Get Node headers. In build and package mode, also rebuild Node native addons against NW.js 0.113.0 or later.
+  /** Get Node headers. In build and package mode, also rebuild Node native addons against NW.js 0.111.3 or later.
    * @experimental
    */
   nativeAddon?: boolean;

@@ -31,7 +31,7 @@ import util from "./util.js";
  * @property {boolean}                             [shaSum = true]                           If true, shasum is enabled. Otherwise, disabled.
  * @property {boolean | "zip" | "tar" | "tgz"}     [zip=false]                               If true, "zip", "tar" or "tgz" the outDir directory is compressed.
  * @property {boolean | string | Record<string, unknown>} [managedManifest = false]           Managed manifest mode
- * @property {boolean}                             [nativeAddon = false]                     Get Node headers. Experimental: in build and package mode, also rebuild Node native addons against NW.js 0.113.0 or later.
+ * @property {boolean}                             [nativeAddon = false]                     Get Node headers. Experimental: in build and package mode, also rebuild Node native addons against NW.js 0.111.3 or later.
  * @property {boolean}                             [cli=false]                               If true the CLI is used to parse options. This option is used internally.
  * @property {string[]}                            [argv = []]                               CLI arguments passed to the NW.js process in run mode
  * @property {"AppImage" | "deb" | "rpm" | "msix" | "nsis" | "dmg"} [format]                  Experimental. Packaged output format, used in package mode. Defaults to `"AppImage"` on Linux, `"nsis"` on Windows and `"dmg"` on MacOS. Only `"AppImage"`, `"nsis"` and `"dmg"` are implemented today - `"deb"`, `"rpm"` and `"msix"` are not implemented yet.

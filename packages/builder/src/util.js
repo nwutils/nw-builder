@@ -283,9 +283,9 @@ function nativeAddonEnv({
   cacheDir,
   hostPlatform = process.platform,
 }) {
-  if (semver.lt(version, "0.113.0")) {
+  if (semver.lt(version, "0.111.3")) {
     return {
-      reason: `rebuilding native addons needs NW.js 0.113.0 or later, got ${version}`,
+      reason: `rebuilding native addons needs NW.js 0.111.3 or later, got ${version}`,
     };
   }
   if (

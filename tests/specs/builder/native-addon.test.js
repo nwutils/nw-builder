@@ -39,9 +39,9 @@ describe("builder/util/nativeAddonEnv", function () {
     );
   });
 
-  it("skips versions before 0.113.0", function () {
+  it("skips versions before 0.111.3", function () {
     const result = util.nativeAddonEnv({
-      version: "0.112.1",
+      version: "0.111.2",
       platform: "linux",
       arch: "x64",
       cacheDir,
