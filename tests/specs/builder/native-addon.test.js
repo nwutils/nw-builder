@@ -49,7 +49,7 @@ describe("builder/util/nativeAddonEnv", function () {
     });
     assert.match(
       /** @type {{ reason: string }} */ (result).reason,
-      /0\.113\.0/,
+      /0\.111\.3/,
     );
   });
 
