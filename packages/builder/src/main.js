@@ -100,6 +100,8 @@ import setOsxConfig from "./osx.js";
  * @property {LinuxRc | WinRc | OsxRc}              [app]                                       Platform specific rc
  * @property {boolean}                              [glob = true]                               File globbing
  * @property {boolean | string | object}            [managedManifest = false]                   Manage manifest
+ * @property {boolean}                              [nativeAddon = false]                       Experimental. Rebuild Node native addons in the app's `node_modules` against NW.js 0.113.0 or later. Skipped when building for another platform.
+ * @property {string}                               [downloadUrl = "https://dl.nwjs.io"]        Experimental. Server to get the Node headers from when rebuilding native addons.
  * @property {boolean | "zip" | "tar" | "tgz"}      [zip = false]                               Compress built artifacts
  * @property {object}                               [releaseInfo = {}]                          Version specific release metadata.
  */
@@ -128,6 +130,8 @@ async function build({
   app,
   glob = true,
   managedManifest = false,
+  nativeAddon = false,
+  downloadUrl = "https://dl.nwjs.io",
   zip = false,
   releaseInfo = {},
 }) {
@@ -193,6 +197,27 @@ async function build({
       outDir,
       platform,
     });
+  }
+
+  if (
+    nativeAddon === true &&
+    fs.existsSync(path.resolve(nwProjectDir, "node_modules"))
+  ) {
+    const rebuild = util.nativeAddonEnv({
+      version,
+      platform,
+      arch,
+      downloadUrl,
+    });
+    if ("reason" in rebuild) {
+      console.warn(`Skipping native addon rebuild: ${rebuild.reason}.`);
+    } else {
+      child_process.execSync("npm rebuild", {
+        cwd: nwProjectDir,
+        env: { ...process.env, ...rebuild.env },
+        stdio: "inherit",
+      });
+    }
   }
 
   if (platform === "linux") {
