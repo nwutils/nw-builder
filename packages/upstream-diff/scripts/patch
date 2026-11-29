@@ -9,16 +9,16 @@
 set -euo pipefail
 
 NW_URI="https://github.com/nwjs"
-NW_VER=120.0
+NW_VER=121.0
 
 CHROMIUM_URI="https://github.com/chromium/chromium"
-CHROMIUM_VER="157.0.8103.39"
+CHROMIUM_VER="158.0.8127.90"
 
 NODE_URI="https://github.com/nodejs/node"
 NODE_VER="26.12.1"
 
 V8_URI="https://github.com/v8/v8"
-V8_VER="15.7.112.23"
+V8_VER="15.8.62.31"
 
 cd "$(dirname "$0")/.."
 
