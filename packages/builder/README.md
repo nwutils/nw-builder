@@ -77,6 +77,13 @@ Load them in the app:
 
 The NW.js SDK of the same version must be in `cacheDir`, eg. got with `@nwutils/getter`'s `flavor: "sdk"`. Compiled code only runs on the NW.js version, platform and arch it was compiled with, so the target must match the host; otherwise the build throws instead of shipping the sources.
 
+## Managed manifest
+
+With `managedManifest`, the built app is prepared for distribution: `devDependencies` are dropped from the manifest, development files are left out (only what `npm` would publish, per the manifest's `files` or `.npmignore`), and production dependencies are installed with the manifest's `packageManager`.
+
+> [!NOTE]
+> If the manifest has a `files` allowlist, list the app's runtime files in it, or they are treated as development files and left out.
+
 ## API Reference
 
 Options

@@ -157,7 +157,9 @@ nwbuild({
 
 #### Managed Manifest
 
-You can let `nw-builder` manage your node modules. The `managedManifest` options accepts a `boolean`, `string` or `object` type. It will then remove `devDependencies`, autodetect and download `dependencies` via the relevant `packageManager`. If none is specified, it uses `npm` as default.
+You can let `nw-builder` manage your node modules. The `managedManifest` options accepts a `boolean`, `string` or `object` type. It then removes `devDependencies`, leaves out development files (keeping only what the `packageManager` would publish, per the manifest's `files` or `.npmignore`), and installs production `dependencies` only via the relevant `packageManager`. If none is specified, it uses `npm` as default.
+
+If the manifest has a `files` allowlist, list the app's runtime files in it, or they are left out as development files.
 
 Setting it to `true` will parse the first Node manifest it encounters as the NW manifest.
 
