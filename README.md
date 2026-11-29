@@ -20,10 +20,10 @@ Packages and options marked **experimental** are new and may change or be remove
 
 The goal is a one-command build, sign, package and publish for NW.js apps. Each package is completed first; [nw-builder](packages/nw-builder) exposes the features once they are done. [`@nwutils/updater`](https://www.npmjs.com/package/@nwutils/updater) is used alongside the packager to update installed apps.
 
-### Stage 1: Reliable builds
+### Features
 
-- **getter**
-  - [ ] Time out stalled downloads and delete partial files, so a failed download can be retried.
+#### Stage 1: Reliable builds
+
 - **runner**
   - [ ] Run a built app from `outDir`, not only the source, to check a build before packaging it.
 - **builder**
@@ -36,7 +36,7 @@ The goal is a one-command build, sign, package and publish for NW.js apps. Each 
 - **updater**
   - [ ] Update apps installed from `deb` and `rpm` packages.
 
-### Stage 2: Trusted releases
+#### Stage 2: Trusted releases
 
 - **packager**
   - [ ] Sign and notarize MacOS apps outside the DMG step: hardened runtime, entitlements, stapling, NW.js' helper apps.
@@ -45,7 +45,7 @@ The goal is a one-command build, sign, package and publish for NW.js apps. Each 
 - **updater**
   - [ ] Sign update manifests and verify them, and the downloaded update, before installing.
 
-### Stage 3: Distribution
+#### Stage 3: Distribution
 
 - **getter**
   - [ ] Download NW.js for several platforms and architectures in one call.
@@ -64,7 +64,7 @@ The goal is a one-command build, sign, package and publish for NW.js apps. Each 
   - [ ] Differential (delta) updates.
   - [ ] Staged rollouts.
 
-### Stage 4: NW.js-specific features
+#### Stage 4: NW.js-specific features
 
 - **getter**
   - [ ] Download NW.js' Mac App Store builds.
@@ -77,11 +77,30 @@ The goal is a one-command build, sign, package and publish for NW.js apps. Each 
   - [ ] File associations in the Windows installer.
   - [ ] Content verification: sign app files into `verified_contents.json` for NW.js builds with your own key ([build-tools](packages/build-tools)).
 
-### Stage 5: nw-builder
+#### Stage 5: nw-builder
 
 - [ ] Expose every feature above through one configuration and one command.
 - [ ] `--publish` that builds, signs, packages and uploads for every configured platform.
 - [ ] Check signing credentials, native-module toolchains and packaging tools with [`@nwutils/doctor`](packages/doctor).
+
+### Bugs
+
+- **getter**
+  - [ ] `ffmpeg: true` always fails: NW.js' and the community ffmpeg checksums are both cached at `cacheDir/shasum/<version>.txt`, so the ffmpeg check parses NW.js' plain-text file as JSON. Its checksum URL (`api.github.com/.../releases/tags/<version>/SHASUMS256.txt`) also needs checking.
+  - [ ] A failed or interrupted download leaves a partial file in the cache. The next run reuses it, so the checksum check fails until the cache is deleted by hand. The same happens to a partial `SHASUMS256.txt`.
+  - [ ] An archive that fails its checksum stays in the cache instead of being downloaded again.
+  - [ ] Downloads have no timeout, so a stalled connection hangs forever.
+  - [ ] Ctrl+C during a download exits with code 0, and the getter takes over `SIGINT` for programs that use it.
+- **runner**
+  - [ ] `mode: "run"` fails with default options ("Glob option is not supported"): `glob` defaults to `true`. Run mode should default it to `false`.
+- **builder**
+  - [ ] Building deletes `outDir` without checking it, so an `outDir` of `.`, the project root, or a folder containing `srcDir` deletes the source code.
+  - [ ] The Linux `.desktop` file only works on the build machine: `Icon` is an absolute path into the build output, and `Exec` is left out unless `app.exec` is set.
+  - [ ] `app.icon` is resolved from the current directory on Windows, but from inside the built app on Linux.
+- **nw-builder**
+  - [ ] The CLI's `--nodeAddon` option does nothing: everything else reads `nativeAddon`.
+  - [ ] When `versions.json` can't be fetched and isn't cached, the real error is hidden and later steps fail on an undefined release.
+  - [ ] The CLI doesn't wait for `nwbuild()`, so a failure is printed twice.
 
 ## Development
 
