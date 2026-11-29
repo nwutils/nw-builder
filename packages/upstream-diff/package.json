@@ -4,9 +4,15 @@
   "private": true,
   "description": "Understand how NW.js changes upstream behaviour.",
   "author": {
-    "name": "Ayushman Chhabra",
-    "url": "https://ayushmanchhabra.com"
+    "name": "Steffen Müller",
+    "url": "https://www.mllrsohn.com/"
   },
+  "maintainers": [
+    {
+      "name": "Ayushman Chhabra",
+      "url": "https://ayushmanchhabra.com/"
+    }
+  ],
   "license": "MIT",
   "homepage": "https://github.com/nwutils/nw-builder",
   "repository": {
