@@ -401,10 +401,7 @@ function compileSources({
         ? file.module
         : ext === ".mjs";
     /** `secret.js` becomes `secret.bin`, as in the NW.js docs. @type {string} */
-    const bin = path.join(
-      path.dirname(src),
-      `${path.basename(src, ext)}.bin`,
-    );
+    const bin = path.join(path.dirname(src), `${path.basename(src, ext)}.bin`);
     /* `nwjc <source> <binary>`, as in the NW.js docs. */
     child_process.execFileSync(
       nwjc,
