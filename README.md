@@ -18,7 +18,7 @@ Packages and options marked **experimental** are new and may change or be remove
 
 ## Roadmap
 
-The goal is a one-command build, sign, package and publish for NW.js apps, as electron-builder is for Electron. Each package is completed first; [nw-builder](packages/nw-builder) exposes the features once they are done. [`@nwutils/updater`](https://www.npmjs.com/package/@nwutils/updater) is used alongside the packager to update installed apps.
+The goal is a one-command build, sign, package and publish for NW.js apps. Each package is completed first; [nw-builder](packages/nw-builder) exposes the features once they are done. [`@nwutils/updater`](https://www.npmjs.com/package/@nwutils/updater) is used alongside the packager to update installed apps.
 
 ### Stage 1: Reliable builds
 
