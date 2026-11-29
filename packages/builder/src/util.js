@@ -452,11 +452,15 @@ function removeDevFiles({ dir }) {
     /* Keep npm's own progress off stdout, so the JSON parses. */
     stdio: ["ignore", "pipe", "ignore"],
   });
+  /** The parsed report: an array in npm 10, an object keyed by name in npm 12. @type {unknown} */
+  const report = JSON.parse(packed);
+  /** The one packed package, whichever shape npm used. @type {{ files: { path: string }[] }} */
+  const pkg = Array.isArray(report)
+    ? report[0]
+    : Object.values(/** @type {Record<string, object>} */ (report))[0];
   /** Publish paths, posix and relative to `dir`, for lookup. @type {Set<string>} */
   const keep = new Set(
-    JSON.parse(packed)[0].files.map(
-      (/** @type {{ path: string }} */ file) => file.path,
-    ),
+    pkg.files.map((/** @type {{ path: string }} */ file) => file.path),
   );
   /** Every file in the app, deepest first so directories empty before removal. @type {string[]} */
   const entries = fs
