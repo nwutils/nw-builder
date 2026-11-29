@@ -100,6 +100,7 @@ import setOsxConfig from "./osx.js";
  * @property {LinuxRc | WinRc | OsxRc}              [app]                                       Platform specific rc
  * @property {boolean}                              [glob = true]                               File globbing
  * @property {boolean | string | object}            [managedManifest = false]                   Manage manifest
+ * @property {boolean}                              [nativeAddon = false]                       Experimental. Rebuild Node native addons in the app's `node_modules` against NW.js 0.111.3 or later, using the Node headers `@nwutils/getter` put in `cacheDir`. Skipped when building for another platform.
  * @property {boolean | "zip" | "tar" | "tgz"}      [zip = false]                               Compress built artifacts
  * @property {object}                               [releaseInfo = {}]                          Version specific release metadata.
  */
@@ -128,6 +129,7 @@ async function build({
   app,
   glob = true,
   managedManifest = false,
+  nativeAddon = false,
   zip = false,
   releaseInfo = {},
 }) {
@@ -193,6 +195,32 @@ async function build({
       outDir,
       platform,
     });
+  }
+
+  /* Rebuild only when asked for and the app has a `node_modules` to rebuild. */
+  if (
+    nativeAddon === true &&
+    fs.existsSync(path.resolve(nwProjectDir, "node_modules"))
+  ) {
+    /** Environment to rebuild with, or why it is skipped. @type {{ env: Record<string, string> } | { reason: string }} */
+    const rebuild = util.nativeAddonEnv({
+      version,
+      platform,
+      arch,
+      cacheDir,
+    });
+    /* Warn, since skipped addons may fail to load in NW.js. */
+    if ("reason" in rebuild) {
+      console.warn(`Skipping native addon rebuild: ${rebuild.reason}.`);
+    } else {
+      /* Reruns install scripts, where node-gyp compiles; throws so broken addons are not shipped. */
+      child_process.execSync("npm rebuild", {
+        cwd: nwProjectDir,
+        env: { ...process.env, ...rebuild.env },
+        /* Show compiler output, so a failure explains itself. */
+        stdio: "inherit",
+      });
+    }
   }
 
   if (platform === "linux") {

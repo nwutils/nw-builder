@@ -44,6 +44,10 @@ export interface Options<P extends SupportedPlatform = SupportedPlatform> {
   logLevel?: "error" | "warn" | "info" | "debug";
   /** Managed manifest */
   managedManifest?: boolean | string | object;
+  /** Get Node headers. In build and package mode, also rebuild Node native addons against NW.js 0.111.3 or later.
+   * @experimental
+   */
+  nativeAddon?: boolean;
   /** Packaged output format, used in package mode. Defaults to `"AppImage"` on Linux, `"nsis"` on Windows and `"dmg"` on MacOS. Only `"AppImage"`, `"nsis"` and `"dmg"` are implemented today - `"deb"`, `"rpm"` and `"msix"` are not implemented yet.
    * @experimental
    */

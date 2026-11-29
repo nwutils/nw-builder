@@ -24,11 +24,7 @@ The goal is a one-command build, sign, package and publish for NW.js apps. Each 
 
 #### Stage 1: Reliable builds
 
-- **runner**
-  - [ ] Run a built app from `outDir`, not only the source, to check a build before packaging it.
 - **builder**
-  - [ ] Rebuild native Node modules for the target NW.js version (`npm rebuild --target=<version> --disturl=https://dl.nwjs.io/`, NW.js 0.111.3 and later).
-  - [ ] Warn when native modules are built for another platform than the host.
   - [ ] Leave out the SDK's `nwjc`, `payload` and `chromedriver`, which NW.js says not to ship.
   - [ ] Install production dependencies only, and leave out development files.
 - **packager**

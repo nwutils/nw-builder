@@ -26,6 +26,7 @@ await build({
   },
   glob: true,
   managedManifest: false,
+  nativeAddon: false,
   zip: false,
   // The release info is from https://nwjs.io/versions.json
   releaseInfo: {
@@ -37,6 +38,13 @@ await build({
   },
 });
 ```
+
+## Native addons
+
+> [!WARNING]
+> Experimental: `nativeAddon` may change or be removed in a minor release.
+
+Get the Node headers with `@nwutils/getter`'s `nativeAddon: true` first. With `nativeAddon: true`, the builder then runs `npm rebuild` in the built app's `node_modules` against the headers in `cacheDir`, so native addons are compiled for NW.js instead of the host Node.js. It needs NW.js 0.111.3 or later, and the target platform must match the host; otherwise the rebuild is skipped with a warning. To check the addons load, run the built app in a ChromeDriver session in CI.
 
 ## API Reference
 
@@ -54,6 +62,7 @@ Options
 | app             | `object`                                  | Platform specific app metadata - see the `nw-builder` docs for the full shape per platform                |
 | glob            | `boolean`                                 | If true, `srcDir` is resolved via file globbing rather than copied as-is                                  |
 | managedManifest | `boolean \| string \| object`             | Managed manifest mode                                                                                     |
+| nativeAddon     | `boolean`                                 | Experimental. Rebuild Node native addons in the app's `node_modules` against NW.js 0.111.3 or later       |
 | zip             | `false \| "zip" \| "tar" \| "tgz"`        | Compress the built application                                                                            |
 | releaseInfo     | `object`                                  | Version specific release metadata for the target runtime, e.g. `releaseInfo.components.chromium` on MacOS |
 

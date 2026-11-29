@@ -128,6 +128,11 @@ nwbuild({
 });
 ```
 
+> [!WARNING]
+> Experimental: rebuilding native addons may change or be removed in a minor release.
+
+In build and package mode, `nativeAddon: true` also rebuilds the app's Node native addons against NW.js 0.111.3 or later. It is skipped with a warning for older versions, or when building for another platform.
+
 ### Run Mode
 
 ```javascript
