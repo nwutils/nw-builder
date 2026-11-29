@@ -197,22 +197,27 @@ async function build({
     });
   }
 
+  /* Rebuild only when asked for and the app has a `node_modules` to rebuild. */
   if (
     nativeAddon === true &&
     fs.existsSync(path.resolve(nwProjectDir, "node_modules"))
   ) {
+    /** Environment to rebuild with, or why it is skipped. @type {{ env: Record<string, string> } | { reason: string }} */
     const rebuild = util.nativeAddonEnv({
       version,
       platform,
       arch,
       cacheDir,
     });
+    /* Warn, since skipped addons may fail to load in NW.js. */
     if ("reason" in rebuild) {
       console.warn(`Skipping native addon rebuild: ${rebuild.reason}.`);
     } else {
+      /* Reruns install scripts, where node-gyp compiles; throws so broken addons are not shipped. */
       child_process.execSync("npm rebuild", {
         cwd: nwProjectDir,
         env: { ...process.env, ...rebuild.env },
+        /* Show compiler output, so a failure explains itself. */
         stdio: "inherit",
       });
     }

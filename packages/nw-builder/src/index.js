@@ -192,6 +192,7 @@ async function nwbuild(options) {
         ),
         glob: resolved.glob,
         managedManifest: resolved.managedManifest,
+        /* The getter above got the Node headers the builder rebuilds against. */
         nativeAddon: resolved.nativeAddon,
         zip: resolved.zip,
         releaseInfo: releaseInfo,

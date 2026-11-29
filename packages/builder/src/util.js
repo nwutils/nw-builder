@@ -265,7 +265,7 @@ function validateProtocols(protocols) {
 /**
  * Environment for `npm rebuild` to compile Node native addons against the
  * NW.js Node headers `@nwutils/getter` extracts with `nativeAddon: true`, or
- * the reason the rebuild is skipped. The `npm_config_*` variables are the
+ * the reason the rebuild is skipped. The `npm_config_*` variables follow the
  * ones electron-builder sets for Electron.
  * @param  {object}                   options
  * @param  {string}                   options.version      NW.js version
@@ -281,13 +281,16 @@ function nativeAddonEnv({
   platform,
   arch,
   cacheDir,
+  /* Defaults to the real host, and lets tests pretend to be another one. */
   hostPlatform = process.platform,
 }) {
+  /* NW.js publishes node-gyp style headers from 0.111.3. */
   if (semver.lt(version, "0.111.3")) {
     return {
       reason: `rebuilding native addons needs NW.js 0.111.3 or later, got ${version}`,
     };
   }
+  /* node-gyp uses the host toolchain, so it cannot build for another OS. */
   if (
     PLATFORM_KV[/** @type {"darwin" | "linux" | "win32"} */ (hostPlatform)] !==
     platform
@@ -296,7 +299,9 @@ function nativeAddonEnv({
       reason: `native addons cannot be rebuilt for ${platform} on ${hostPlatform}`,
     };
   }
+  /** Where `@nwutils/getter` extracts the Node headers. @type {string} */
   const nodeDir = path.resolve(cacheDir, `node-v${version}`);
+  /* Without them, node-gyp would build against the host Node.js headers. */
   if (fs.existsSync(nodeDir) === false) {
     return {
       reason: `Node headers not found at ${nodeDir}, get them with \`nativeAddon: true\``,
@@ -304,10 +309,13 @@ function nativeAddonEnv({
   }
   return {
     env: {
+      /* Compile against NW.js' Node headers instead of the host's. */
       npm_config_nodedir: nodeDir,
-      npm_config_target: version,
+      /* node-gyp compiles for this arch, eg. x64 on an arm64 Mac. */
       npm_config_arch: arch,
+      /* node-pre-gyp and prebuild-install name the binary after this arch. */
       npm_config_target_arch: arch,
+      /* Prebuilt binaries target Node.js, not NW.js, so compile from source. */
       npm_config_build_from_source: "true",
     },
   };
