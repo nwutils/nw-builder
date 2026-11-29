@@ -1,5 +1,5 @@
 diff --git a/up/v8/BUILD.gn b/nw/v8/BUILD.gn
-index 8956a3d..08a7966 100644
+index d0531ca..a102e5d 100644
 --- a/up/v8/BUILD.gn
 +++ b/nw/v8/BUILD.gn
 @@ -92,7 +92,7 @@ declare_args() {
@@ -11,7 +11,23 @@ index 8956a3d..08a7966 100644
  
    # Embeds the given script into the snapshot.
    v8_embed_script = ""
-@@ -387,9 +387,9 @@ declare_args() {
+@@ -116,7 +116,14 @@ declare_args() {
+   v8_array_buffer_view_internal_field_count = 0
+ 
+   # Sets the size of the EmbedderDataArray on context objects.
+-  v8_embedder_data_array_size = 5
++  #
++  # NW.js hosts Node.js in the same isolate, and Node.js keeps its per-context
++  # data at high indexes (NODE_CONTEXT_EMBEDDER_DATA_INDEX = 32 ..
++  # NODE_CONTEXT_TAG = 39, see third_party/node-nw/src/node_context_data.h),
++  # while NW.js itself uses index 50 for its security token marker. The
++  # non-growing embedder data setters require every index to be below this
++  # value, so it must exceed the highest index used by any embedder.
++  v8_embedder_data_array_size = 51
+ 
+   # Sets -DENABLE_VTUNE_JIT_INTERFACE.
+   v8_enable_vtunejit = false
+@@ -390,9 +397,9 @@ declare_args() {
                                 arm_control_flow_integrity != "none")
  
    # Enable heap reservation of size 4GB. Only possible for 64bit archs.
@@ -24,7 +40,7 @@ index 8956a3d..08a7966 100644
  
    # Enables additional heap verification phases and checks.
    cppgc_enable_verify_heap = ""
-@@ -399,7 +399,7 @@ declare_args() {
+@@ -402,7 +409,7 @@ declare_args() {
  
    # Enable the V8 sandbox.
    # Sets -DV8_ENABLE_SANDBOX.
@@ -33,7 +49,7 @@ index 8956a3d..08a7966 100644
  
    # Enable experimental hardware support for the V8 sandbox if available.
    # Sets -DV8_ENABLE_SANDBOX_HARDWARE_SUPPORT
-@@ -438,7 +438,7 @@ declare_args() {
+@@ -441,7 +448,7 @@ declare_args() {
    v8_enable_map_packing = false
  
    # Allow for JS promise hooks (instead of just C++).
@@ -42,7 +58,7 @@ index 8956a3d..08a7966 100644
  
    # Allow embedder data to be saved on continuations. Used to support
    # TaskAttribution and `scheduler.yield()`.
-@@ -459,7 +459,7 @@ declare_args() {
+@@ -462,7 +469,7 @@ declare_args() {
    # Enable legacy mode for ScriptOrModule's lifetime. By default it's a
    # temporary object, if enabled it will be kept alive by the parent Script.
    # This is only used by nodejs.
@@ -51,7 +67,7 @@ index 8956a3d..08a7966 100644
  
    # Enables pointer compression for 8GB heaps.
    # Sets -DV8_COMPRESS_POINTERS_8GB.
-@@ -989,7 +989,7 @@ config("internal_config_base") {
+@@ -1004,7 +1011,7 @@ config("internal_config_base") {
  
  config("internal_config") {
    defines = []
@@ -60,7 +76,7 @@ index 8956a3d..08a7966 100644
    # Only targets in this file and its subdirs can depend on this.
    visibility = [ "./*" ]
  
-@@ -1002,7 +1002,8 @@ config("internal_config") {
+@@ -1017,7 +1024,8 @@ config("internal_config") {
  
    if (is_component_build) {
      defines += [ "BUILDING_V8_SHARED_PRIVATE" ]
@@ -70,7 +86,7 @@ index 8956a3d..08a7966 100644
      defines += [ "BUILDING_V8_SHARED" ]
    }
  
-@@ -1011,6 +1012,10 @@ config("internal_config") {
+@@ -1026,6 +1034,10 @@ config("internal_config") {
        libs = [ "atomic" ]
      }
    }
@@ -81,7 +97,7 @@ index 8956a3d..08a7966 100644
  }
  
  # Should be applied to all targets that write trace events.
-@@ -1027,14 +1032,14 @@ config("v8_tracing_config") {
+@@ -1042,14 +1054,14 @@ config("v8_tracing_config") {
  # This config should be applied to code using the libplatform.
  config("libplatform_config") {
    include_dirs = [ "include" ]
@@ -98,7 +114,7 @@ index 8956a3d..08a7966 100644
      defines = [ "USING_V8_BASE_SHARED" ]
    }
    libs = []
-@@ -1082,7 +1087,10 @@ config("external_config") {
+@@ -1097,7 +1109,10 @@ config("external_config") {
      defines += [
        "USING_V8_SHARED",
        "USING_V8_SHARED_PRIVATE",
@@ -109,7 +125,7 @@ index 8956a3d..08a7966 100644
    }
  
    if (current_cpu == "riscv64" || current_cpu == "riscv32") {
-@@ -1294,7 +1302,7 @@ if (cppgc_enable_caged_heap) {
+@@ -1311,7 +1326,7 @@ if (cppgc_enable_caged_heap) {
    # Pointer compression regresses binary size on Fuchsia by about 300K.
    # However, the change improves Oilpan memory by 15-20% (2-4% of PMF),
    # which is beneficial for memory-impoverished platforms.
@@ -118,7 +134,7 @@ index 8956a3d..08a7966 100644
  }
  if (cppgc_enable_young_generation) {
    enabled_external_cppgc_defines += [ "CPPGC_YOUNG_GENERATION" ]
-@@ -3623,6 +3631,8 @@ v8_cluster_source_set("v8_initializers") {
+@@ -3778,6 +3793,8 @@ v8_cluster_source_set("v8_initializers") {
    visibility = [
      ":*",
      "test/cctest:*",
@@ -127,7 +143,7 @@ index 8956a3d..08a7966 100644
    ]
  
    allow_circular_includes_from = [ ":torque_generated_initializers" ]
-@@ -7503,7 +7513,8 @@ v8_source_set("torque_ls_base") {
+@@ -7668,7 +7685,8 @@ v8_source_set("torque_ls_base") {
    ]
  }
  
@@ -137,7 +153,7 @@ index 8956a3d..08a7966 100644
    sources = [
      "src/base/abort-mode.cc",
      "src/base/abort-mode.h",
-@@ -7701,7 +7712,7 @@ v8_component("v8_libbase") {
+@@ -7865,7 +7883,7 @@ v8_component("v8_libbase") {
  
    defines = []
  
@@ -146,7 +162,7 @@ index 8956a3d..08a7966 100644
      defines = [ "BUILDING_V8_BASE_SHARED" ]
    }
  
-@@ -7864,7 +7875,7 @@ v8_header_set("v8_libplatform_headers") {
+@@ -8028,7 +8046,7 @@ v8_header_set("v8_libplatform_headers") {
    deps = [ ":v8_config_headers" ]
  }
  
@@ -155,7 +171,7 @@ index 8956a3d..08a7966 100644
    sources = [
      "src/libplatform/default-foreground-task-runner.cc",
      "src/libplatform/default-foreground-task-runner.h",
-@@ -7896,7 +7907,7 @@ v8_component("v8_libplatform") {
+@@ -8060,7 +8078,7 @@ v8_component("v8_libplatform") {
    v8_add_configs += [ "//build/config/compiler:thinlto_optimize_max" ]
    v8_remove_configs += [ "//build/config/compiler:thinlto_optimize_default" ]
  
@@ -164,7 +180,7 @@ index 8956a3d..08a7966 100644
      defines = [ "BUILDING_V8_PLATFORM_SHARED" ]
    }
  
-@@ -8359,6 +8370,25 @@ if (v8_enable_webassembly) {
+@@ -8527,6 +8545,25 @@ if (v8_enable_webassembly) {
  ###############################################################################
  # Executables
  #
@@ -191,7 +207,7 @@ index 8956a3d..08a7966 100644
  if (current_toolchain == v8_generator_toolchain) {
    v8_executable("bytecode_builtins_list_generator") {
 diff --git a/up/v8/gni/v8.gni b/nw/v8/gni/v8.gni
-index a460f83..44f1cef 100644
+index d4b4ac3..5f90f28 100644
 --- a/up/v8/gni/v8.gni
 +++ b/nw/v8/gni/v8.gni
 @@ -242,8 +242,8 @@ declare_args() {
@@ -205,7 +221,7 @@ index a460f83..44f1cef 100644
  
    # Enable support for larger cages, up to 16GB.
    # iOS cannot mmap above 8GB, so use the smaller cage.
-@@ -485,6 +485,15 @@ template("v8_header_set") {
+@@ -492,6 +492,15 @@ template("v8_header_set") {
    }
  }
  
@@ -4373,19 +4389,19 @@ index 0000000..7116333
 +  ],
 +}
 diff --git a/up/v8/include/libplatform/v8-tracing.h b/nw/v8/include/libplatform/v8-tracing.h
-index 9d05949..4510eba 100644
+index ea405b7..03ceb47 100644
 --- a/up/v8/include/libplatform/v8-tracing.h
 +++ b/nw/v8/include/libplatform/v8-tracing.h
-@@ -35,7 +35,7 @@ class TraceEventListener;
- 
+@@ -36,7 +36,7 @@ class TraceEventListener;
  const int kTraceMaxNumArgs = 2;
  
+ #if !defined(V8_USE_PERFETTO)
 -class V8_PLATFORM_EXPORT TraceObject {
 +class V8_EXPORT TraceObject {
   public:
    union ArgValue {
      uint64_t as_uint;
-@@ -46,7 +46,7 @@ class V8_PLATFORM_EXPORT TraceObject {
+@@ -47,7 +47,7 @@ class V8_PLATFORM_EXPORT TraceObject {
    };
  
    TraceObject() = default;
@@ -4395,10 +4411,10 @@ index 9d05949..4510eba 100644
        char phase, const uint8_t* category_enabled_flag, const char* name,
        const char* scope, uint64_t id, uint64_t bind_id, int num_args,
 diff --git a/up/v8/include/v8-array-buffer.h b/nw/v8/include/v8-array-buffer.h
-index 8396306..d188821 100644
+index 912098a..9e0e4c6 100644
 --- a/up/v8/include/v8-array-buffer.h
 +++ b/nw/v8/include/v8-array-buffer.h
-@@ -191,7 +191,8 @@ class V8_EXPORT ArrayBuffer : public Object {
+@@ -294,7 +294,8 @@ class V8_EXPORT ArrayBuffer : public ArrayBufferBase {
       * while kReservation is for larger allocations with the ability to set
       * access permissions.
       */
@@ -4408,7 +4424,7 @@ index 8396306..d188821 100644
  
      /**
       * Returns page allocator used by this Allocator instance.
-@@ -278,6 +279,8 @@ class V8_EXPORT ArrayBuffer : public Object {
+@@ -371,6 +372,8 @@ class V8_EXPORT ArrayBuffer : public ArrayBufferBase {
     */
    static Local<ArrayBuffer> New(Isolate* isolate,
                                  std::shared_ptr<BackingStore> backing_store);
@@ -4417,7 +4433,7 @@ index 8396306..d188821 100644
  
    /**
     * Returns a new standalone BackingStore that is allocated using the array
-@@ -365,6 +368,8 @@ class V8_EXPORT ArrayBuffer : public Object {
+@@ -432,6 +435,8 @@ class V8_EXPORT ArrayBuffer : public ArrayBufferBase {
        "ok).")
    void Detach();
  
@@ -4427,10 +4443,10 @@ index 8396306..d188821 100644
     * Detaches this ArrayBuffer and all its views (typed arrays).
     * Detaching sets the byte length of the buffer and all typed arrays to zero,
 diff --git a/up/v8/include/v8-context.h b/nw/v8/include/v8-context.h
-index 8da2c8e..f07c65a 100644
+index acaeaae..edc1ab4 100644
 --- a/up/v8/include/v8-context.h
 +++ b/nw/v8/include/v8-context.h
-@@ -257,6 +257,12 @@ class V8_EXPORT Context : public Data {
+@@ -262,6 +262,12 @@ class V8_EXPORT Context : public Data {
     */
    Maybe<void> DeepFreeze(DeepFreezeDelegate* delegate = nullptr);
  
@@ -4466,10 +4482,10 @@ index 1acffdb..5b5f4be 100644
   private:
    static void CheckCast(v8::Data* obj);
 diff --git a/up/v8/include/v8-function-callback.h b/nw/v8/include/v8-function-callback.h
-index de42be0..e152064 100644
+index ed2514f..5698a9e 100644
 --- a/up/v8/include/v8-function-callback.h
 +++ b/nw/v8/include/v8-function-callback.h
-@@ -254,6 +254,10 @@ class PropertyCallbackInfo {
+@@ -259,6 +259,10 @@ class PropertyCallbackInfo {
     * would return the global proxy.
     */
    V8_INLINE Local<Object> Holder() const;
@@ -4480,7 +4496,7 @@ index de42be0..e152064 100644
  
    /**
     * \return The return value of the callback.
-@@ -711,6 +715,11 @@ Local<Object> PropertyCallbackInfo<T>::Holder() const {
+@@ -716,6 +720,11 @@ Local<Object> PropertyCallbackInfo<T>::Holder() const {
    return Local<Object>::FromSlot(&args_[kHolderIndex]);
  }
  
@@ -4505,10 +4521,10 @@ index 243f37b..665f3e5 100644
    /**
     * Initialize the external startup data. The embedder only needs to
 diff --git a/up/v8/include/v8-internal.h b/nw/v8/include/v8-internal.h
-index 686e53c..994bb85 100644
+index 2c9ab67..f9a85e0 100644
 --- a/up/v8/include/v8-internal.h
 +++ b/nw/v8/include/v8-internal.h
-@@ -1473,6 +1473,18 @@ class Internals {
+@@ -1446,6 +1446,18 @@ class Internals {
  #endif
    }
  
@@ -4528,10 +4544,10 @@ index 686e53c..994bb85 100644
    // v8-isolate.h header.
    V8_EXPORT static v8::Isolate* GetCurrentIsolate();
 diff --git a/up/v8/include/v8-isolate.h b/nw/v8/include/v8-isolate.h
-index d43a1ba..08af94d 100644
+index 544e7a4..f3cc3ad 100644
 --- a/up/v8/include/v8-isolate.h
 +++ b/nw/v8/include/v8-isolate.h
-@@ -297,6 +297,7 @@ class V8_EXPORT IsolateGroup {
+@@ -304,6 +304,7 @@ class V8_EXPORT IsolateGroup {
   */
  class V8_EXPORT Isolate {
   public:
@@ -4539,7 +4555,7 @@ index d43a1ba..08af94d 100644
    /**
     * Initial configuration parameters for a new Isolate.
     */
-@@ -377,6 +378,7 @@ class V8_EXPORT Isolate {
+@@ -384,6 +385,7 @@ class V8_EXPORT Isolate {
      CppHeap* cpp_heap = nullptr;
    };
  
@@ -4547,7 +4563,7 @@ index d43a1ba..08af94d 100644
    /**
     * Stack-allocated class which sets the isolate for all operations
     * executed within a local scope.
-@@ -1262,6 +1264,28 @@ class V8_EXPORT Isolate {
+@@ -1269,6 +1271,28 @@ class V8_EXPORT Isolate {
     */
    void SetEmbedderRootsHandler(EmbedderRootsHandler* handler);
  
@@ -4596,10 +4612,10 @@ index c7d6b54..6021800 100644
        Local<Context> context) const;
    V8_WARN_UNUSED_RESULT MaybeLocal<String> GetSourceLine(
 diff --git a/up/v8/include/v8-object.h b/nw/v8/include/v8-object.h
-index f7fbd4e..8339828 100644
+index 650edde..43c0ab1 100644
 --- a/up/v8/include/v8-object.h
 +++ b/nw/v8/include/v8-object.h
-@@ -476,6 +476,10 @@ class V8_EXPORT Object : public Value {
+@@ -493,6 +493,10 @@ class V8_EXPORT Object : public Value {
     * This does not consult the security handler.
     */
    Local<Value> GetPrototype();
@@ -4610,7 +4626,7 @@ index f7fbd4e..8339828 100644
  
    /**
     * Set the prototype object (same as calling Object.setPrototypeOf(..)).
-@@ -483,6 +487,13 @@ class V8_EXPORT Object : public Value {
+@@ -500,6 +504,13 @@ class V8_EXPORT Object : public Value {
     */
    V8_WARN_UNUSED_RESULT Maybe<bool> SetPrototype(Local<Context> context,
                                                   Local<Value> prototype);
@@ -4624,7 +4640,7 @@ index f7fbd4e..8339828 100644
  
    /**
     * Finds an instance of the given function template in the prototype
-@@ -861,6 +872,21 @@ class V8_EXPORT Object : public Value {
+@@ -878,6 +889,21 @@ class V8_EXPORT Object : public Value {
    V8_WARN_UNUSED_RESULT MaybeLocal<Value> CallAsConstructor(
        Local<Context> context, int argc, Local<Value> argv[]);
  
@@ -4647,10 +4663,10 @@ index f7fbd4e..8339828 100644
     * If this object is a Set, Map, WeakSet or WeakMap, this returns a
     * representation of the elements of this object as an array.
 diff --git a/up/v8/include/v8-platform.h b/nw/v8/include/v8-platform.h
-index abfccd3..5aa5c9a 100644
+index 96ed8e6..c04878d 100644
 --- a/up/v8/include/v8-platform.h
 +++ b/nw/v8/include/v8-platform.h
-@@ -1601,6 +1601,7 @@ class Platform {
+@@ -1610,6 +1610,7 @@ class Platform {
        TaskPriority priority, std::unique_ptr<Task> task,
        double delay_in_seconds, const SourceLocation& location) = 0;
  };
@@ -4681,10 +4697,10 @@ index 3a67e56..b3b5485 100644
  
  #endif  // INCLUDE_V8_SCRIPT_H_
 diff --git a/up/v8/include/v8-wasm.h b/nw/v8/include/v8-wasm.h
-index 03f0ba4..2f68d80 100644
+index e54351f..37a8161 100644
 --- a/up/v8/include/v8-wasm.h
 +++ b/nw/v8/include/v8-wasm.h
-@@ -160,6 +160,9 @@ class V8_EXPORT WasmModuleObject : public Object {
+@@ -196,6 +196,9 @@ class V8_EXPORT WasmModuleObject : public Object {
    static void CheckCast(Value* obj);
  };
  
@@ -4719,7 +4735,7 @@ index b7aeead..81ca132 100644
  #if defined(BUILDING_V8_SHARED) && defined(USING_V8_SHARED)
  #error Inconsistent build configuration: To build the V8 shared library \
 diff --git a/up/v8/src/api/api.cc b/nw/v8/src/api/api.cc
-index a858e0a..0b63b6c 100644
+index 5e9bbb9..d60e994 100644
 --- a/up/v8/src/api/api.cc
 +++ b/nw/v8/src/api/api.cc
 @@ -335,6 +335,11 @@ void V8::SetSnapshotDataBlob(StartupData* snapshot_blob) {
@@ -4734,7 +4750,7 @@ index a858e0a..0b63b6c 100644
  namespace {
  
  #ifdef V8_ENABLE_SANDBOX
-@@ -2775,6 +2780,21 @@ MaybeLocal<Module> ScriptCompiler::CompileModule(
+@@ -2811,6 +2816,21 @@ MaybeLocal<Module> ScriptCompiler::CompileModule(
    return ToApiHandle<Module>(i_isolate->factory()->NewSourceTextModule(shared));
  }
  
@@ -4756,7 +4772,7 @@ index a858e0a..0b63b6c 100644
  // static
  V8_WARN_UNUSED_RESULT MaybeLocal<Function> ScriptCompiler::CompileFunction(
      Local<Context> v8_context, Source* source, size_t arguments_count,
-@@ -3221,6 +3241,11 @@ Local<String> Message::Get() const {
+@@ -3271,6 +3291,11 @@ Local<String> Message::Get() const {
    return scope.Escape(result);
  }
  
@@ -4768,7 +4784,7 @@ index a858e0a..0b63b6c 100644
  ScriptOrigin Message::GetScriptOrigin() const {
    auto self = Utils::OpenDirectHandle(this);
    i::Isolate* i_isolate = i::Isolate::Current();
-@@ -3459,8 +3484,8 @@ Location StackFrame::GetLocation() const {
+@@ -3509,8 +3534,8 @@ Location StackFrame::GetLocation() const {
    i::Isolate* i_isolate = i::Isolate::Current();
    i::DirectHandle<i::Script> script(self->script(), i_isolate);
    i::Script::PositionInfo info;
@@ -4779,7 +4795,7 @@ index a858e0a..0b63b6c 100644
    if (script->HasSourceURLComment()) {
      info.line -= script->line_offset();
      if (info.line == 0) {
-@@ -6661,6 +6686,10 @@ bool v8::V8::InitializeICUDefaultLocation(const char* exec_path,
+@@ -6708,6 +6733,10 @@ bool v8::V8::InitializeICUDefaultLocation(const char* exec_path,
    return i::InitializeICUDefaultLocation(exec_path, icu_data_file);
  }
  
@@ -4790,7 +4806,7 @@ index a858e0a..0b63b6c 100644
  void v8::V8::InitializeExternalStartupData(const char* directory_path) {
    i::InitializeExternalStartupData(directory_path);
  }
-@@ -7284,6 +7313,8 @@ Maybe<void> Context::DeepFreeze(DeepFreezeDelegate* delegate) {
+@@ -7331,6 +7360,8 @@ Maybe<void> Context::DeepFreeze(DeepFreezeDelegate* delegate) {
    return JustVoid();
  }
  
@@ -4799,7 +4815,7 @@ index a858e0a..0b63b6c 100644
  v8::MicrotaskQueue* Context::GetMicrotaskQueue() {
    auto env = Utils::OpenDirectHandle(this);
    Utils::ApiCheck(i::IsNativeContext(*env), "v8::Context::GetMicrotaskQueue",
-@@ -7905,6 +7936,11 @@ bool v8::String::StringEquals(Local<String> that) const {
+@@ -7952,6 +7983,11 @@ bool v8::String::StringEquals(Local<String> that) const {
    return self->Equals(*other);
  }
  
@@ -4811,7 +4827,7 @@ index a858e0a..0b63b6c 100644
  Local<v8::Object> v8::Object::New(Isolate* v8_isolate) {
    i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(v8_isolate);
    ApiRuntimeCallStatsScope rcs_scope(i_isolate, RCCId::kAPI_Object_New);
-@@ -9436,6 +9472,25 @@ std::unique_ptr<BackingStore> v8::ArrayBuffer::NewResizableBackingStore(
+@@ -9500,6 +9536,25 @@ std::unique_ptr<BackingStore> v8::ArrayBuffer::NewResizableBackingStore(
        static_cast<v8::BackingStore*>(backing_store.release()));
  }
  
@@ -4831,13 +4847,13 @@ index a858e0a..0b63b6c 100644
 +  i::Handle<i::JSArrayBuffer> obj =
 +      i_isolate->factory()->NewJSArrayBuffer(std::move(i_backing_store));
 +  obj->set_is_node_js(true);
-+  return Utils::ToLocal(obj);
++  return Utils::ToLocalUnshared(obj);
 +}
 +
  Local<ArrayBuffer> v8::ArrayBufferView::Buffer() {
-   auto obj = Utils::OpenDirectHandle(this);
-   i::Isolate* i_isolate = i::Isolate::Current();
-@@ -10013,6 +10068,11 @@ void Isolate::ClearKeptObjects() {
+   return GetBuffer().UnsafeAs<ArrayBuffer>();
+ }
+@@ -10041,6 +10096,11 @@ void Isolate::ClearKeptObjects() {
    i_isolate->ClearKeptObjects();
  }
  
@@ -4849,7 +4865,7 @@ index a858e0a..0b63b6c 100644
  v8::Local<v8::Context> Isolate::GetCurrentContext() {
    i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(this);
    i::Tagged<i::Context> context = i_isolate->context();
-@@ -10126,6 +10186,16 @@ void Isolate::SetEmbedderRootsHandler(EmbedderRootsHandler* handler) {
+@@ -10154,6 +10214,16 @@ void Isolate::SetEmbedderRootsHandler(EmbedderRootsHandler* handler) {
    i_isolate->heap()->SetEmbedderRootsHandler(handler);
  }
  
@@ -4866,7 +4882,7 @@ index a858e0a..0b63b6c 100644
  CppHeap* Isolate::GetCppHeap() const {
    const i::Isolate* i_isolate = reinterpret_cast<const i::Isolate*>(this);
    return i_isolate->heap()->cpp_heap();
-@@ -10238,6 +10308,13 @@ Isolate::CreateParams::CreateParams() = default;
+@@ -10266,6 +10336,13 @@ Isolate::CreateParams::CreateParams() = default;
  
  Isolate::CreateParams::~CreateParams() = default;
  
@@ -4880,7 +4896,7 @@ index a858e0a..0b63b6c 100644
  // static
  // This is separate so that tests can provide a different |isolate|.
  void Isolate::Initialize(Isolate* v8_isolate,
-@@ -12336,6 +12413,29 @@ std::shared_ptr<WasmStreaming> WasmStreaming::Unpack(Isolate* v8_isolate,
+@@ -12374,6 +12451,29 @@ std::shared_ptr<WasmStreaming> WasmStreaming::Unpack(Isolate* v8_isolate,
  }
  #endif  // !V8_ENABLE_WEBASSEMBLY
  
@@ -4911,10 +4927,10 @@ index a858e0a..0b63b6c 100644
  
  
 diff --git a/up/v8/src/codegen/compiler.cc b/nw/v8/src/codegen/compiler.cc
-index 8c7a436..e0b020b 100644
+index 93480a6..ce5abcf 100644
 --- a/up/v8/src/codegen/compiler.cc
 +++ b/nw/v8/src/codegen/compiler.cc
-@@ -4085,7 +4085,9 @@ MaybeDirectHandle<SharedFunctionInfo> GetSharedFunctionInfoForScriptImpl(
+@@ -4112,7 +4112,9 @@ MaybeDirectHandle<SharedFunctionInfo> GetSharedFunctionInfoForScriptImpl(
      maybe_script = lookup_result.script();
      maybe_result = lookup_result.toplevel_sfi();
      is_compiled_scope = lookup_result.is_compiled_scope();
@@ -4939,7 +4955,7 @@ index a8e65ff..9641369 100644
  #else
  #define V8_TLS_LIBRARY_MODE 0
 diff --git a/up/v8/src/debug/debug-scopes.cc b/nw/v8/src/debug/debug-scopes.cc
-index 4cdc711..a05474b 100644
+index 2523dca..9b79e00 100644
 --- a/up/v8/src/debug/debug-scopes.cc
 +++ b/nw/v8/src/debug/debug-scopes.cc
 @@ -130,6 +130,15 @@ void ScopeIterator::TryParseAndRetrieveScopes() {
@@ -4959,10 +4975,10 @@ index 4cdc711..a05474b 100644
    if (debug_scope_info_.is_null()) {
      // A failed reparse indicates that the preparser has diverged from the
 diff --git a/up/v8/src/flags/flag-definitions.h b/nw/v8/src/flags/flag-definitions.h
-index a7ea6f8..18f73f8 100644
+index 100223f..4c64881 100644
 --- a/up/v8/src/flags/flag-definitions.h
 +++ b/nw/v8/src/flags/flag-definitions.h
-@@ -3357,7 +3357,7 @@ DEFINE_BOOL(log_maps_details, true, "Also log map details")
+@@ -3374,7 +3374,7 @@ DEFINE_BOOL(log_maps_details, true, "Also log map details")
  DEFINE_IMPLICATION(log_maps, log_code)
  
  // parser.cc
@@ -4971,7 +4987,7 @@ index a7ea6f8..18f73f8 100644
  DEFINE_BOOL(allow_natives_for_differential_fuzzing, false,
              "allow only natives explicitly allowlisted for differential "
              "fuzzers")
-@@ -3917,6 +3917,8 @@ DEFINE_BOOL(print_feature_flags_json, false,
+@@ -3931,6 +3931,8 @@ DEFINE_BOOL(print_feature_flags_json, false,
              "Print JS and Wasm feature flags grouped by in-progress, staged, "
              "and shipped")
  
@@ -4981,10 +4997,10 @@ index a7ea6f8..18f73f8 100644
  DEFINE_BOOL(slow_histograms, false,
              "Enable slow histograms with more overhead.")
 diff --git a/up/v8/src/heap/cppgc-js/cpp-heap.cc b/nw/v8/src/heap/cppgc-js/cpp-heap.cc
-index c1de0c1..269d1e8 100644
+index d5bf9fe..8b968b5 100644
 --- a/up/v8/src/heap/cppgc-js/cpp-heap.cc
 +++ b/nw/v8/src/heap/cppgc-js/cpp-heap.cc
-@@ -546,6 +546,11 @@ CppHeap::CppHeap(
+@@ -551,6 +551,11 @@ CppHeap::CppHeap(
  }
  
  CppHeap::~CppHeap() {
@@ -4997,10 +5013,10 @@ index c1de0c1..269d1e8 100644
    CHECK(!isolate_);
    // Gracefully terminate the C++ heap invoking destructors.
 diff --git a/up/v8/src/heap/heap.cc b/nw/v8/src/heap/heap.cc
-index b97cb84..0596ef8 100644
+index 43d158a..4ef4cca 100644
 --- a/up/v8/src/heap/heap.cc
 +++ b/nw/v8/src/heap/heap.cc
-@@ -6210,6 +6210,21 @@ void Heap::AttachCppHeap(v8::CppHeap* cpp_heap) {
+@@ -6225,6 +6225,21 @@ void Heap::AttachCppHeap(v8::CppHeap* cpp_heap) {
    cpp_heap_ = cpp_heap;
  }
  
@@ -5023,10 +5039,10 @@ index b97cb84..0596ef8 100644
    if (!embedder_stack_state_origin_) return {};
    return embedder_stack_state_;
 diff --git a/up/v8/src/heap/heap.h b/nw/v8/src/heap/heap.h
-index 49d824e..2b66e4b 100644
+index 0a763b7..706ecde 100644
 --- a/up/v8/src/heap/heap.h
 +++ b/nw/v8/src/heap/heap.h
-@@ -1190,6 +1190,9 @@ class Heap final {
+@@ -1192,6 +1192,9 @@ class Heap final {
    // Unified heap (C++) support. ===============================================
    // ===========================================================================
  
@@ -5036,7 +5052,7 @@ index 49d824e..2b66e4b 100644
    v8::CppHeap* cpp_heap() const { return cpp_heap_; }
  
    std::optional<StackState> overridden_stack_state() const;
-@@ -1734,8 +1737,6 @@ class Heap final {
+@@ -1738,8 +1741,6 @@ class Heap final {
   private:
    class AllocationTrackerForDebugging;
  
@@ -5046,10 +5062,10 @@ index 49d824e..2b66e4b 100644
        Tagged<String> (*)(Heap* heap, FullObjectSlot pointer);
  
 diff --git a/up/v8/src/heap/marking-visitor-inl.h b/nw/v8/src/heap/marking-visitor-inl.h
-index 79473b3..10765dd 100644
+index 75a4eb9..54a2ff2 100644
 --- a/up/v8/src/heap/marking-visitor-inl.h
 +++ b/nw/v8/src/heap/marking-visitor-inl.h
-@@ -542,6 +542,13 @@ bool MarkingVisitorBase<ConcreteVisitor>::HasBytecodeArrayForFlushing(
+@@ -540,6 +540,13 @@ bool MarkingVisitorBase<ConcreteVisitor>::HasBytecodeArrayForFlushing(
      return false;
    }
  
@@ -5247,7 +5263,7 @@ index 3154b0d..728b9f1 100644
    duration_ = timestamp - ts_;
 diff --git a/nw/v8/src/nwjc.cc b/nw/v8/src/nwjc.cc
 new file mode 100644
-index 0000000..5384f79
+index 0000000..78cd7e8
 --- /dev/null
 +++ b/nw/v8/src/nwjc.cc
 @@ -0,0 +1,198 @@
@@ -5416,7 +5432,7 @@ index 0000000..5384f79
 +
 +    i::Isolate* iso = reinterpret_cast<i::Isolate*>(isolate);
 +    i::Handle<i::String> orig_source = iso->factory()
-+      ->NewStringFromUtf8(base::CStrVector(chars)).ToHandleChecked();
++      ->NewStringFromUtf8(std::string_view(chars)).ToHandleChecked();
 +
 +    ScriptCompiler::CompilationDetails compilation_details;
 +    ScriptCompiler::CachedData* cache = NULL;
@@ -5450,10 +5466,10 @@ index 0000000..5384f79
 +  return 0;
 +}
 diff --git a/up/v8/src/objects/backing-store.cc b/nw/v8/src/objects/backing-store.cc
-index c5b07ff..2f987d0 100644
+index e7e41a4..c89aa4f 100644
 --- a/up/v8/src/objects/backing-store.cc
 +++ b/nw/v8/src/objects/backing-store.cc
-@@ -118,10 +118,10 @@ BackingStore::BackingStore(void* buffer_start, size_t byte_length,
+@@ -120,10 +120,10 @@ BackingStore::BackingStore(void* buffer_start, size_t byte_length,
        byte_length_(byte_length),
        max_byte_length_(max_byte_length),
        byte_capacity_(byte_capacity),
@@ -5466,7 +5482,7 @@ index c5b07ff..2f987d0 100644
    // TODO(v8:11111): RAB / GSAB - Wasm integration.
    DCHECK_IMPLIES(is_wasm_memory64, is_wasm_memory);
    DCHECK_IMPLIES(has_guard_regions, is_wasm_memory);
-@@ -219,6 +219,16 @@ BackingStore::~BackingStore() {
+@@ -221,6 +221,16 @@ BackingStore::~BackingStore() {
      return;
    }
  
@@ -5483,7 +5499,7 @@ index c5b07ff..2f987d0 100644
    // JSArrayBuffer backing store. Deallocate through the embedder's allocator.
    auto allocator = get_v8_api_array_buffer_allocator();
    TRACE_BS("BS:free   bs=%p mem=%p (length=%zu, capacity=%zu)\n", this,
-@@ -736,7 +746,7 @@ BackingStore::ResizeOrGrowResult BackingStore::GrowInPlace(
+@@ -729,7 +739,7 @@ BackingStore::ResizeOrGrowResult BackingStore::GrowInPlace(
  std::unique_ptr<BackingStore> BackingStore::WrapAllocation(
      void* allocation_base, size_t allocation_length,
      v8::BackingStore::DeleterCallback deleter, void* deleter_data,
@@ -5492,7 +5508,7 @@ index c5b07ff..2f987d0 100644
    bool is_empty_deleter = (deleter == v8::BackingStore::EmptyDeleter);
    auto result =
        new BackingStore(allocation_base,    // start
-@@ -746,6 +756,7 @@ std::unique_ptr<BackingStore> BackingStore::WrapAllocation(
+@@ -739,6 +749,7 @@ std::unique_ptr<BackingStore> BackingStore::WrapAllocation(
                         shared, ResizableFlag{false}, ImmutableFlag{false},
                         WasmMemoryFlag::kNotWasm, HasGuardRegions{false},
                         CustomDeleter{true}, EmptyDeleter{is_empty_deleter});
@@ -5539,44 +5555,51 @@ index a8ec690..cd720dc 100644
  
  // A global, per-process mapping from buffer addresses to backing stores
 diff --git a/up/v8/src/objects/js-array-buffer-inl.h b/nw/v8/src/objects/js-array-buffer-inl.h
-index cee548e..e970bb3 100644
+index 63e47dc..07493bf 100644
 --- a/up/v8/src/objects/js-array-buffer-inl.h
 +++ b/nw/v8/src/objects/js-array-buffer-inl.h
-@@ -287,6 +287,9 @@ void JSArrayBuffer::set_is_immutable(ImmutableFlag value) {
-   set_bit_field(IsImmutableBit::update(bit_field(), value));
+@@ -284,6 +284,9 @@ void JSArrayBuffer::set_is_immutable(ImmutableFlag value) {
+   set_bit_field(bit_field().with_is_immutable(value));
  }
  
 +BIT_FIELD_ACCESSORS(JSArrayBuffer, bit_field, is_node_js,
-+                    JSArrayBuffer::IsNodejsBit)
++                    JSArrayBuffer::Bits::IsNodejsBit)
 +
  bool JSArrayBuffer::was_detached(AcquireLoadTag) const {
-   uint32_t bits = base::AsAtomic32::Acquire_Load(&bit_field_);
-   return WasDetachedBit::decode(bits);
+   return bit_field_.load(std::memory_order_acquire).was_detached();
+ }
 diff --git a/up/v8/src/objects/js-array-buffer.h b/nw/v8/src/objects/js-array-buffer.h
-index 63bf178..1f2172e 100644
+index 60c22c3..b2b6603 100644
 --- a/up/v8/src/objects/js-array-buffer.h
 +++ b/nw/v8/src/objects/js-array-buffer.h
 @@ -78,6 +78,7 @@ V8_OBJECT class JSArrayBuffer : public JSAPIObjectWithEmbedderSlots {
-   using IsSharedBit = WasDetachedBit::Next<SharedFlag, 1>;
-   using IsResizableByJsBit = IsSharedBit::Next<ResizableFlag, 1>;
-   using IsImmutableBit = IsResizableByJsBit::Next<ImmutableFlag, 1>;
-+  using IsNodejsBit = IsImmutableBit::Next<bool, 1>;
-   enum Flag : uint32_t {
-     kNone = 0,
-     kIsExternal = IsExternalBit::kMask,
-@@ -86,9 +87,10 @@ V8_OBJECT class JSArrayBuffer : public JSAPIObjectWithEmbedderSlots {
-     kIsShared = IsSharedBit::kMask,
-     kIsResizableByJs = IsResizableByJsBit::kMask,
-     kIsImmutable = IsImmutableBit::kMask,
-+    kIsNodeJs = IsNodejsBit::kMask,
+     using IsSharedBit = WasDetachedBit::Next<SharedFlag, 1>;
+     using IsResizableByJsBit = IsSharedBit::Next<ResizableFlag, 1>;
+     using IsImmutableBit = IsResizableByJsBit::Next<ImmutableFlag, 1>;
++    using IsNodejsBit = IsImmutableBit::Next<bool, 1>;
+ 
+     BIT_FIELD_GROUP_ACCESSORS(is_external, IsExternalBit)
+     BIT_FIELD_GROUP_ACCESSORS(is_detachable, IsDetachableBit)
+@@ -85,6 +86,7 @@ V8_OBJECT class JSArrayBuffer : public JSAPIObjectWithEmbedderSlots {
+     BIT_FIELD_GROUP_ACCESSORS(is_shared, IsSharedBit)
+     BIT_FIELD_GROUP_ACCESSORS(is_resizable_by_js, IsResizableByJsBit)
+     BIT_FIELD_GROUP_ACCESSORS(is_immutable, IsImmutableBit)
++    BIT_FIELD_GROUP_ACCESSORS(is_node_js, IsNodejsBit)
    };
-   using Flags = base::Flags<Flag>;
+ 
+   inline Bits bit_field() const;
+@@ -98,8 +100,9 @@ V8_OBJECT class JSArrayBuffer : public JSAPIObjectWithEmbedderSlots {
+     kIsShared = Bits::IsSharedBit::kMask,
+     kIsResizableByJs = Bits::IsResizableByJsBit::kMask,
+     kIsImmutable = Bits::IsImmutableBit::kMask,
++    kIsNodeJs = Bits::IsNodejsBit::kMask,
+   };
 -  static constexpr int kFlagCount = 6;
 +  static constexpr int kFlagCount = 7;
  
    // [is_external]: true indicates that the embedder is in charge of freeing the
    // backing_store, while is_external == false means that v8 will free the
-@@ -100,9 +102,12 @@ V8_OBJECT class JSArrayBuffer : public JSAPIObjectWithEmbedderSlots {
+@@ -111,9 +114,12 @@ V8_OBJECT class JSArrayBuffer : public JSAPIObjectWithEmbedderSlots {
  
    // [was_detached]: true => the buffer was previously detached.
    DECL_BOOLEAN_ACCESSORS(was_detached)
@@ -5590,10 +5613,10 @@ index 63bf178..1f2172e 100644
    // GrowableSharedArrayBuffer.
    inline SharedFlag is_shared() const;
 diff --git a/up/v8/src/objects/js-array-buffer.tq b/nw/v8/src/objects/js-array-buffer.tq
-index 742f7e2..4ce30c5 100644
+index 3102d9e..b39099e 100644
 --- a/up/v8/src/objects/js-array-buffer.tq
 +++ b/nw/v8/src/objects/js-array-buffer.tq
-@@ -10,6 +10,7 @@ bitfield struct JSArrayBufferFlags extends uint32 {
+@@ -10,6 +10,7 @@ bitfield struct JSArrayBufferBits extends uint32 {
    is_shared: bool: 1 bit;
    is_resizable_by_js: bool: 1 bit;
    is_immutable: bool: 1 bit;
@@ -5602,7 +5625,7 @@ index 742f7e2..4ce30c5 100644
  
  const kNoView: Smi = 0;
 diff --git a/up/v8/src/objects/js-function.cc b/nw/v8/src/objects/js-function.cc
-index 310ed57..2a1ff72 100644
+index 020ffbf..81283b5 100644
 --- a/up/v8/src/objects/js-function.cc
 +++ b/nw/v8/src/objects/js-function.cc
 @@ -1469,6 +1469,13 @@ DirectHandle<String> JSFunction::ToString(Isolate* isolate,
@@ -5619,18 +5642,21 @@ index 310ed57..2a1ff72 100644
    if (IsClassConstructor(shared_info->kind())) {
      // Check if we should print {function} as a class.
      DirectHandle<Object> maybe_class_positions = JSReceiver::GetDataProperty(
-@@ -1485,11 +1492,6 @@ DirectHandle<String> JSFunction::ToString(Isolate* isolate,
+@@ -1485,9 +1492,11 @@ DirectHandle<String> JSFunction::ToString(Isolate* isolate,
      }
    }
  
 -  // Check if we have source code for the {function}.
--  if (!shared_info->HasSourceCode()) {
--    return NativeCodeFunctionSourceString(isolate, shared_info);
--  }
--
-   if (shared_info->function_token_position() == kNoSourcePosition) {
-     // If the function token position isn't valid, return [native code] to
-     // ensure calling eval on the returned source code throws rather than
+-  if (!shared_info->HasSourceCode() ||
+-      shared_info->StartPosition() == shared_info->EndPosition()) {
++  // Check if we have source code for the {function}. (NWJS: the
++  // !HasSourceCode() part of the original check moved to the top of this
++  // function; keep the upstream-added empty-source-range check so synthetic
++  // auto-accessor functions return "[native code]" instead of "".)
++  if (shared_info->StartPosition() == shared_info->EndPosition()) {
+     return NativeCodeFunctionSourceString(isolate, shared_info);
+   }
+ 
 diff --git a/up/v8/src/profiler/tracing-cpu-profiler.cc b/nw/v8/src/profiler/tracing-cpu-profiler.cc
 index 25c7482..5d7aae5 100644
 --- a/up/v8/src/profiler/tracing-cpu-profiler.cc
@@ -5658,10 +5684,10 @@ index 25c7482..5d7aae5 100644
  
  void TracingCpuProfilerImpl::StartProfiling() {
 diff --git a/up/v8/src/snapshot/code-serializer.cc b/nw/v8/src/snapshot/code-serializer.cc
-index b14d5b5..4bb3f5a 100644
+index b8a3a50..e37be5a 100644
 --- a/up/v8/src/snapshot/code-serializer.cc
 +++ b/nw/v8/src/snapshot/code-serializer.cc
-@@ -526,6 +526,7 @@ MaybeDirectHandle<SharedFunctionInfo> CodeSerializer::Deserialize(
+@@ -556,6 +556,7 @@ MaybeDirectHandle<SharedFunctionInfo> CodeSerializer::Deserialize(
    if (!maybe_result.ToHandle(&result)) {
      // Deserializing may fail if the reservations cannot be fulfilled.
      if (v8_flags.profile_deserialization) PrintF("[Deserializing failed]\n");
@@ -5669,7 +5695,7 @@ index b14d5b5..4bb3f5a 100644
      return MaybeDirectHandle<SharedFunctionInfo>();
    }
  
-@@ -968,9 +969,12 @@ SerializedCodeData SerializedCodeData::FromCachedData(
+@@ -1003,9 +1004,12 @@ SerializedCodeData SerializedCodeData::FromCachedData(
      SerializedCodeSanityCheckResult* rejection_result) {
    DisallowGarbageCollection no_gc;
    SerializedCodeData scd(cached_data);
@@ -5683,10 +5709,10 @@ index b14d5b5..4bb3f5a 100644
      cached_data->Reject();
      return SerializedCodeData(nullptr, 0);
 diff --git a/up/v8/src/snapshot/deserializer.cc b/nw/v8/src/snapshot/deserializer.cc
-index 147ad4c..90dd0af 100644
+index 3aea8fa..da3ce83 100644
 --- a/up/v8/src/snapshot/deserializer.cc
 +++ b/nw/v8/src/snapshot/deserializer.cc
-@@ -358,7 +358,9 @@ Deserializer<IsolateT>::Deserializer(
+@@ -364,7 +364,9 @@ Deserializer<IsolateT>::Deserializer(
  #ifdef DEBUG
    num_api_references_ = GetNumApiReferences(isolate);
  #endif  // DEBUG
@@ -5698,7 +5724,7 @@ index 147ad4c..90dd0af 100644
  
  template <typename IsolateT>
 diff --git a/up/v8/src/snapshot/deserializer.h b/nw/v8/src/snapshot/deserializer.h
-index d1c6106..955d787 100644
+index a94e622..4746f27 100644
 --- a/up/v8/src/snapshot/deserializer.h
 +++ b/nw/v8/src/snapshot/deserializer.h
 @@ -130,6 +130,8 @@ class Deserializer : public SerializerDeserializer {
@@ -5708,8 +5734,8 @@ index d1c6106..955d787 100644
 +  bool valid_ = true;
 +
   private:
-   // A circular queue of hot objects. This is added to in the same order as in
-   // Serializer::HotObjectsList, but this stores the objects as a vector of
+   struct ReferenceDescriptor {
+     HeapObjectReferenceType type;
 diff --git a/up/v8/src/snapshot/object-deserializer.cc b/nw/v8/src/snapshot/object-deserializer.cc
 index e3cb09d..470716d 100644
 --- a/up/v8/src/snapshot/object-deserializer.cc
