@@ -58,3 +58,4 @@ export default packager;
 const { desktopExecArg } = util;
 export { desktopExecArg };
 export { default as aptRepo } from "./aptRepo.js";
+export { default as dnfRepo } from "./dnfRepo.js";

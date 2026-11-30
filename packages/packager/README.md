@@ -167,6 +167,47 @@ the host needs the `rpm`/`rpm-build` tooling (`apt install rpm`,
 must not contain `-`, which RPM uses to separate it from the release. `requires`
 defaults to the shared libraries a NW.js app needs; pass it to override the list.
 
+### Updating RPM packages with dnf
+
+Like a `.deb`, an installed `.rpm` updates through its package manager rather
+than in place. `dnfRepo` builds a dnf/yum repository from one or more `.rpm`
+files with `createrepo_c`, optionally signing the metadata:
+
+```js
+import { dnfRepo } from "@nwutils/packager";
+
+await dnfRepo({
+  rpms: ["./dist/demo-1.0.0-1.x86_64.rpm", "./dist/demo-1.1.0-1.x86_64.rpm"],
+  outDir: "./dist/dnf",
+  origin: "Demo",
+  sign: true,
+  signKey: "repo@example.com",
+});
+```
+
+It writes a `repodata` directory with the package index; with `sign`, it also
+signs `repodata/repomd.xml` to `repomd.xml.asc` and exports the signing key's
+public key as `<origin>.asc`. It needs `createrepo_c` on the host, and `gpg`
+when signing.
+
+A user trusts and follows the repository with a `.repo` file. With a signed
+repository, set `repo_gpgcheck=1` and point `gpgkey` at the exported key:
+
+```ini
+[demo]
+name=Demo
+baseurl=https://example.com/dnf
+enabled=1
+gpgcheck=0
+repo_gpgcheck=1
+gpgkey=https://example.com/dnf/demo.asc
+```
+
+```sh
+sudo curl -o /etc/yum.repos.d/demo.repo https://example.com/demo.repo
+sudo dnf upgrade demo
+```
+
 ### Self updating AppImages
 
 Set `publish` to where releases are uploaded, and `version` to the app's
