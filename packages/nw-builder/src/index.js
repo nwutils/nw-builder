@@ -35,7 +35,7 @@ import util from "./util.js";
  * @property {import("@nwutils/builder").CompileEntry[]} [compile = []]                       Experimental. JS files in the app to compile with `nwjc`, used in build and package mode. The SDK is got to compile them, and the app still ships the chosen `flavor`.
  * @property {boolean}                             [cli=false]                               If true the CLI is used to parse options. This option is used internally.
  * @property {string[]}                            [argv = []]                               CLI arguments passed to the NW.js process in run mode
- * @property {"AppImage" | "deb" | "rpm" | "msix" | "nsis" | "dmg"} [format]                  Experimental. Packaged output format, used in package mode. Defaults to `"AppImage"` on Linux, `"nsis"` on Windows and `"dmg"` on MacOS. Only `"AppImage"`, `"deb"`, `"nsis"` and `"dmg"` are implemented today - `"rpm"` and `"msix"` are not implemented yet.
+ * @property {"AppImage" | "deb" | "rpm" | "msix" | "nsis" | "dmg"} [format]                  Experimental. Packaged output format, used in package mode. Defaults to `"AppImage"` on Linux, `"nsis"` on Windows and `"dmg"` on MacOS. Only `"AppImage"`, `"deb"`, `"rpm"`, `"nsis"` and `"dmg"` are implemented today - `"msix"` is not implemented yet.
  * @property {boolean}                             [sign=false]                              If true, embed a GPG signature in the AppImage, used in package mode.
  * @property {string}                              [signKey]                                 ID of the GPG key to sign the AppImage with, used in package mode. Requires `sign`.
  * @property {import("@nwutils/packager").PublishOptions} [publish]                         Experimental. Where releases are published, used in package mode. Makes the AppImage, NSIS installation or DMG app self updatable with `@nwutils/updater`.
@@ -262,6 +262,15 @@ async function nwbuild(options) {
             appName: resolved.app.name,
             arch: resolved.arch,
             ...util.debOptions(resolved, manifest.json),
+          });
+        } else if (resolved.format === "rpm") {
+          packagePath = await pkg({
+            format: resolved.format,
+            appDir: resolved.outDir,
+            outDir: resolved.pkgDir,
+            appName: resolved.app.name,
+            arch: resolved.arch,
+            ...util.rpmOptions(resolved, manifest.json),
           });
         } else if (resolved.format === "dmg") {
           packagePath = await pkg({

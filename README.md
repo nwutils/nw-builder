@@ -26,7 +26,6 @@ The goal is a one-command build, sign, package and publish for NW.js apps. Each 
 
 - **builder**
 - **packager**
-  - [ ] `rpm` packages (accepted as a format today, not yet built).
 - **updater**
   - [ ] Update apps installed from `rpm` packages (a dnf/yum repository; `deb` updates go through the apt repository `@nwutils/packager` generates).
 
@@ -52,7 +51,7 @@ The goal is a one-command build, sign, package and publish for NW.js apps. Each 
 - **packager**
   - [ ] Upload packages and update files to GitHub Releases or a generic server (`publish`).
   - [ ] `msix` and a portable Windows executable.
-  - [ ] Flatpak, Snap and Pacman packages.
+  - [ ] Flatpak, Snap and Pacman packages. Pacman packaging needs an Arch Linux environment to validate (`pacman`, `makepkg` and `repo-add` are not in Debian/Ubuntu), so a built `.pkg.tar.zst` can be test-installed before release.
   - [ ] Hooks before and after packaging and signing, and artifact name templates.
 - **updater**
   - [ ] Differential (delta) updates.
