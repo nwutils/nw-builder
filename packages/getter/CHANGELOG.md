@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.3](https://github.com/nwutils/nw-builder/compare/@nwutils/getter-v0.3.2...@nwutils/getter-v0.3.3) (2026-11-30)
+
+
+### Bug Fixes
+
+* restore the original license, mark certain features experimental, update roadmap ([#1756](https://github.com/nwutils/nw-builder/issues/1756)) ([bdaa396](https://github.com/nwutils/nw-builder/commit/bdaa396143c2a378e532f9c9f41b36a18782323a))
+
 ## [0.3.2](https://github.com/nwutils/nw-builder/compare/@nwutils/getter-v0.3.1...@nwutils/getter-v0.3.2) (2026-11-22)
 
 

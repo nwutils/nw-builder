@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.6](https://github.com/nwutils/nw-builder/compare/@nwutils/cli-v0.1.5...@nwutils/cli-v0.1.6) (2026-11-30)
+
+
+### Bug Fixes
+
+* restore the original license, mark certain features experimental, update roadmap ([#1756](https://github.com/nwutils/nw-builder/issues/1756)) ([bdaa396](https://github.com/nwutils/nw-builder/commit/bdaa396143c2a378e532f9c9f41b36a18782323a))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @nwutils/getter bumped from ^0.3.2 to ^0.3.3
+    * @nwutils/runner bumped from ^0.2.7 to ^0.2.8
+
 ## [0.1.5](https://github.com/nwutils/nw-builder/compare/@nwutils/cli-v0.1.4...@nwutils/cli-v0.1.5) (2026-11-22)
 
 

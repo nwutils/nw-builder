@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.10.0](https://github.com/nwutils/nw-builder/compare/@nwutils/packager-v0.9.0...@nwutils/packager-v0.10.0) (2026-11-30)
+
+
+### Features
+
+* **packager:** Authenticode sign Windows builds ([#1771](https://github.com/nwutils/nw-builder/issues/1771)) ([c9f039e](https://github.com/nwutils/nw-builder/commit/c9f039e5d77ea33506bbb89e40dd7f5e04eb586f))
+* **packager:** build Debian package ([#1765](https://github.com/nwutils/nw-builder/issues/1765)) ([6ecba50](https://github.com/nwutils/nw-builder/commit/6ecba50a99c615b83c76856867ca10ddfb6ad2fd))
+* **packager:** build RPM package ([#1768](https://github.com/nwutils/nw-builder/issues/1768)) ([8299aeb](https://github.com/nwutils/nw-builder/commit/8299aeb865b2ac6a73d7ebf3aa8bcfbca398c553))
+* **packager:** generate a dnf repository ([#1769](https://github.com/nwutils/nw-builder/issues/1769)) ([1b5d356](https://github.com/nwutils/nw-builder/commit/1b5d356709427e99e67d679f4d910aa8ba703684))
+* **packager:** generate an apt repository ([#1766](https://github.com/nwutils/nw-builder/issues/1766)) ([112371f](https://github.com/nwutils/nw-builder/commit/112371fea036859942d389505f3b1eb57ea89873))
+* **packager:** register a dnf repository from an rpm ([#1770](https://github.com/nwutils/nw-builder/issues/1770)) ([aa8ef78](https://github.com/nwutils/nw-builder/commit/aa8ef7832ed1199e10203e7fdcf94ff57750bb4e))
+* **packager:** register an apt source from a deb ([#1767](https://github.com/nwutils/nw-builder/issues/1767)) ([ff0e961](https://github.com/nwutils/nw-builder/commit/ff0e961c1f0b14851277e08335040588ae4f5ec5))
+* **packager:** sign Windows builds from env credentials ([#1772](https://github.com/nwutils/nw-builder/issues/1772)) ([b1c413b](https://github.com/nwutils/nw-builder/commit/b1c413b895460eb173b9481df984495a7f2484b8))
+
+
+### Bug Fixes
+
+* restore the original license, mark certain features experimental, update roadmap ([#1756](https://github.com/nwutils/nw-builder/issues/1756)) ([bdaa396](https://github.com/nwutils/nw-builder/commit/bdaa396143c2a378e532f9c9f41b36a18782323a))
+
 ## [0.9.0](https://github.com/nwutils/nw-builder/compare/@nwutils/packager-v0.8.0...@nwutils/packager-v0.9.0) (2026-11-10)
 
 

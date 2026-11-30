@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.2](https://github.com/nwutils/nw-builder/compare/@nwutils/build-tools-v0.1.1...@nwutils/build-tools-v0.1.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* restore the original license, mark certain features experimental, update roadmap ([#1756](https://github.com/nwutils/nw-builder/issues/1756)) ([bdaa396](https://github.com/nwutils/nw-builder/commit/bdaa396143c2a378e532f9c9f41b36a18782323a))
+
+
+### Chores
+
+* **build-tools:** draw window icons in Chromium's Wayland SetIcon ([#1752](https://github.com/nwutils/nw-builder/issues/1752)) ([3d9092a](https://github.com/nwutils/nw-builder/commit/3d9092ade523ab6a18e573bbe4bd8e27e89fb1cd))
+* **deps:** bump the npm group across 1 directory with 5 updates ([#1760](https://github.com/nwutils/nw-builder/issues/1760)) ([3c31c1e](https://github.com/nwutils/nw-builder/commit/3c31c1e5bccc49da5f78e7488cb33a389e73dbd1))
+
 ## [0.1.1](https://github.com/nwutils/nw-builder/compare/@nwutils/build-tools-v0.1.0...@nwutils/build-tools-v0.1.1) (2026-11-24)
 
 

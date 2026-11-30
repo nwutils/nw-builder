@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.4.0](https://github.com/nwutils/nw-builder/compare/@nwutils/builder-v0.3.1...@nwutils/builder-v0.4.0) (2026-11-30)
+
+
+### Features
+
+* **builder:** compile JS with nwjc ([#1762](https://github.com/nwutils/nw-builder/issues/1762)) ([21decad](https://github.com/nwutils/nw-builder/commit/21decad136b72dc8a7a7172f506dab90f3fb83cd))
+* **builder:** leave out development files and dev dependencies ([#1764](https://github.com/nwutils/nw-builder/issues/1764)) ([857737e](https://github.com/nwutils/nw-builder/commit/857737e29f36c38f15c5ba7c1b83bbaa02d456b9))
+* **builder:** leave out SDK-only tools ([#1763](https://github.com/nwutils/nw-builder/issues/1763)) ([22c8ee4](https://github.com/nwutils/nw-builder/commit/22c8ee45bee77d1444bc2c3bbb287af1e3c00101))
+* **builder:** rebuild native addons ([#1761](https://github.com/nwutils/nw-builder/issues/1761)) ([77f2fc9](https://github.com/nwutils/nw-builder/commit/77f2fc992bd0ad4006d7387c42872da37eefaa98))
+
+
+### Bug Fixes
+
+* restore the original license, mark certain features experimental, update roadmap ([#1756](https://github.com/nwutils/nw-builder/issues/1756)) ([bdaa396](https://github.com/nwutils/nw-builder/commit/bdaa396143c2a378e532f9c9f41b36a18782323a))
+
+
+### Chores
+
+* **deps:** bump the npm group across 1 directory with 5 updates ([#1760](https://github.com/nwutils/nw-builder/issues/1760)) ([3c31c1e](https://github.com/nwutils/nw-builder/commit/3c31c1e5bccc49da5f78e7488cb33a389e73dbd1))
+
 ## [0.3.1](https://github.com/nwutils/nw-builder/compare/@nwutils/builder-v0.3.0...@nwutils/builder-v0.3.1) (2026-11-22)
 
 

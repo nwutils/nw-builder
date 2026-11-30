@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.5](https://github.com/nwutils/nw-builder/compare/@nwutils/doctor-v0.1.4...@nwutils/doctor-v0.1.5) (2026-11-30)
+
+
+### Bug Fixes
+
+* restore the original license, mark certain features experimental, update roadmap ([#1756](https://github.com/nwutils/nw-builder/issues/1756)) ([bdaa396](https://github.com/nwutils/nw-builder/commit/bdaa396143c2a378e532f9c9f41b36a18782323a))
+
 ## [0.1.4](https://github.com/nwutils/nw-builder/compare/@nwutils/doctor-v0.1.3...@nwutils/doctor-v0.1.4) (2026-11-22)
 
 

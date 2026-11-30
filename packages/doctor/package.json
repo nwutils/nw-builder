@@ -1,6 +1,6 @@
 {
   "name": "@nwutils/doctor",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Configure NW.js environments for Linux, MacOS and Windows.",
   "keywords": [
     "NW.js",
