@@ -78,6 +78,7 @@ export interface Options<P extends SupportedPlatform = SupportedPlatform> {
     url?: string;
     release?: string;
     requires?: string[];
+    dnf?: { url: string; key: string };
   };
   /** NSIS installer options, used in package mode. The installer's version, publisher, copyright and `.ico` icon come from `app`.
    * @experimental

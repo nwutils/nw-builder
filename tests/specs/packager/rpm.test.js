@@ -134,4 +134,45 @@ describe("packager/rpm", function () {
       );
     },
   );
+
+  it("throws on a dnf url that is not http(s)", async function () {
+    await assert.rejects(
+      rpm({ ...base, dnf: { url: "ftp://example.com", key: "k.asc" } }),
+      /options.dnf.url/,
+    );
+  });
+
+  it(
+    "registers a dnf repository with %post when dnf is set",
+    { skip: hasRpmbuild === false || hasRpm === false },
+    async function () {
+      /* A placeholder public key; rpm only copies it into the package. */
+      const keyPath = path.join(tmpDir, "repo.asc");
+      await fs.promises.writeFile(
+        keyPath,
+        "-----BEGIN PGP PUBLIC KEY BLOCK-----\nx\n-----END PGP PUBLIC KEY BLOCK-----\n",
+      );
+      const out = await rpm({
+        ...base,
+        outDir: path.join(tmpDir, "dnf-out"),
+        dnf: { url: "https://example.com/dnf", key: keyPath },
+      });
+      /* The repo key ships so the registered source can trust it. */
+      const list = child_process
+        .execFileSync("rpm", ["-qpl", out], { encoding: "utf8" })
+        .split("\n");
+      assert.ok(list.includes("/etc/pki/rpm-gpg/demo.asc"));
+      /* The %post writes the repo, signed-by the shipped key. */
+      const scripts = child_process.execFileSync(
+        "rpm",
+        ["-qp", "--scripts", out],
+        { encoding: "utf8" },
+      );
+      assert.match(scripts, /\/etc\/yum\.repos\.d\/demo\.repo/);
+      assert.match(scripts, /baseurl=https:\/\/example\.com\/dnf/);
+      assert.match(scripts, /gpgkey=file:\/\/\/etc\/pki\/rpm-gpg\/demo\.asc/);
+      /* The %postun removes the repo on uninstall. */
+      assert.match(scripts, /rm -f \/etc\/yum\.repos\.d\/demo\.repo/);
+    },
+  );
 });
