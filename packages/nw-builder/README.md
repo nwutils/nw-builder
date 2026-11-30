@@ -265,8 +265,9 @@ Set `format: "rpm"` on Linux to build an RPM `.rpm`, on a host with the `rpm`
 tooling installed. The package installs the app under `/opt`, with a launcher on
 the `PATH`, a desktop entry and the icon. `version` comes from the manifest, and
 `summary`, `description`, `license` and `url` default to the manifest's
-`description`, `license` and `homepage`; override them, and the `Release` and
-`Requires` fields, through the `rpm` option.
+`description`, `license` and `homepage`; override them, and the `Release`,
+`Requires` and `dnf` (a dnf repository to register for updates) fields, through
+the `rpm` option.
 
 ```javascript
 await nwbuild({

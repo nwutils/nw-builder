@@ -166,6 +166,8 @@ the host needs the `rpm`/`rpm-build` tooling (`apt install rpm`,
 `dnf install rpm-build`), the way the DMG packager needs a MacOS host. `version`
 must not contain `-`, which RPM uses to separate it from the release. `requires`
 defaults to the shared libraries a NW.js app needs; pass it to override the list.
+Pass `dnf` to make the package register a dnf repository on install, so it
+updates with `dnf` (see below).
 
 ### Updating RPM packages with dnf
 
@@ -190,7 +192,23 @@ signs `repodata/repomd.xml` to `repomd.xml.asc` and exports the signing key's
 public key as `<origin>.asc`. It needs `createrepo_c` on the host, and `gpg`
 when signing.
 
-A user trusts and follows the repository with a `.repo` file. With a signed
+To register the repository automatically, pass `dnf` when building the `.rpm`.
+The package then ships the repo's public key and, on install, writes a `.repo`
+with `repo_gpgcheck=1` pointing at it. A `%postun` removes it on uninstall.
+
+```js
+await packager({
+  format: "rpm",
+  appDir: "./out",
+  appName: "Demo",
+  version: "1.2.0",
+  outDir: "./dist",
+  license: "MIT",
+  dnf: { url: "https://example.com/dnf", key: "./dist/dnf/demo.asc" },
+});
+```
+
+Otherwise a user adds the repository by hand with a `.repo` file. With a signed
 repository, set `repo_gpgcheck=1` and point `gpgkey` at the exported key:
 
 ```ini

@@ -297,6 +297,7 @@ function debOptions(options, manifest) {
  * @property {string}   [url]          Project URL. Defaults to the manifest's `homepage`.
  * @property {string}   [release]      Package release, for the `Release` field.
  * @property {string[]} [requires]     RPM package names the app depends on. Defaults to the shared libraries a NW.js app needs.
+ * @property {{ url: string, key: string }} [dnf]  Register a dnf/yum repository so the installed app updates with `dnf`.
  */
 
 /**
@@ -306,7 +307,7 @@ function debOptions(options, manifest) {
  * package needs no extra configuration.
  * @param  {Options}          options   Options after `parse()`.
  * @param  {PackageManifest | undefined}  manifest  The app's `package.json`.
- * @returns {{version: string | undefined, summary: string | undefined, description: string | undefined, license: string | undefined, url: string | undefined, release: string | undefined, requires: string[] | undefined, icon: string | undefined, protocols: string[] | undefined}} Options for `rpm()`.
+ * @returns {{version: string | undefined, summary: string | undefined, description: string | undefined, license: string | undefined, url: string | undefined, release: string | undefined, requires: string[] | undefined, dnf: { url: string, key: string } | undefined, icon: string | undefined, protocols: string[] | undefined}} Options for `rpm()`.
  */
 function rpmOptions(options, manifest) {
   const app = options.app ?? {};
@@ -319,6 +320,7 @@ function rpmOptions(options, manifest) {
     url: rpm.url ?? manifest?.homepage,
     release: rpm.release,
     requires: rpm.requires,
+    dnf: rpm.dnf,
     icon: app.icon,
     /* parse() has already split a CLI string into a list. */
     protocols: /** @type {string[] | undefined} */ (app.protocols),

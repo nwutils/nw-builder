@@ -50,6 +50,7 @@ const DEFAULT_REQUIRES = [
  * @property {string[]}                 [requires]     RPM package names the app depends on, for `Requires`. Defaults to the shared libraries a NW.js app needs.
  * @property {string}                   [icon]         Path to a `.png` or `.svg` icon. Defaults to the `Icon` value read from `<appDir>/<appName>.desktop`.
  * @property {string[]}                 [protocols]    Experimental. Custom URL schemes the app handles, eg. `["myapp"]` for `myapp://` links.
+ * @property {{ url: string, key: string }} [dnf]  Experimental. Register a dnf/yum repository on install, so the app updates with `dnf`. `url` is the repository's base URL and `key` the path to its public key file. A `%post` writes the repository and a `%postun` removes it on uninstall.
  * @property {string}                   [rpmbuildPath = "rpmbuild"] Path to the `rpmbuild` binary.
  */
 
@@ -82,6 +83,7 @@ async function rpm({
   requires = DEFAULT_REQUIRES,
   icon,
   protocols,
+  dnf,
   rpmbuildPath = "rpmbuild",
 }) {
   if (typeof appDir !== "string" || appDir === "") {
@@ -136,6 +138,10 @@ async function rpm({
   }
 
   util.validateProtocols(protocols);
+
+  if (dnf !== undefined) {
+    validateDnf(dnf);
+  }
 
   const resolvedArch =
     /** @type {"ia32" | "x64" | "arm64" | undefined} */ (arch) ??
@@ -301,6 +307,18 @@ async function rpm({
       `/usr/share/icons/hicolor/${iconSizeDir}/apps/${iconFileName}`,
     ];
 
+    /* With `dnf`, ship the repo key so the registered source can trust it. */
+    if (dnf !== undefined) {
+      const keyDir = path.resolve(stageDir, "etc", "pki", "rpm-gpg");
+      await fs.promises.mkdir(keyDir, { recursive: true });
+      await fs.promises.cp(
+        path.resolve(dnf.key),
+        path.resolve(keyDir, `${packageName}.asc`),
+        { force: true },
+      );
+      files.push(`/etc/pki/rpm-gpg/${packageName}.asc`);
+    }
+
     const specPath = path.resolve(topDir, `${packageName}.spec`);
     await fs.promises.writeFile(
       specPath,
@@ -315,6 +333,7 @@ async function rpm({
         url,
         requires,
         files,
+        dnfUrl: dnf?.url,
       }),
     );
 
@@ -365,6 +384,7 @@ async function rpm({
  * @param {string}   [options.url]
  * @param {string[]} options.requires
  * @param {string[]} options.files
+ * @param {string}   [options.dnfUrl]  When set, a dnf repository to register on install.
  * @returns {string}
  */
 function buildSpec({
@@ -378,6 +398,7 @@ function buildSpec({
   url,
   requires,
   files,
+  dnfUrl,
 }) {
   const lines = [
     /* Package the files as they are: no debuginfo, no stripping, no compression of the prebuilt binaries. */
@@ -415,7 +436,59 @@ function buildSpec({
     ...files,
     "",
   );
+  if (dnfUrl !== undefined) {
+    /* `%post` writes the repo on install and upgrade; `%postun` removes it only on uninstall ($1 is 0). */
+    lines.push(
+      "%post",
+      `cat > /etc/yum.repos.d/${packageName}.repo <<'REPO'`,
+      `[${packageName}]`,
+      `name=${summary}`,
+      `baseurl=${dnfUrl}`,
+      "enabled=1",
+      /* Packages are unsigned; the signed repo metadata is verified instead. */
+      "gpgcheck=0",
+      "repo_gpgcheck=1",
+      `gpgkey=file:///etc/pki/rpm-gpg/${packageName}.asc`,
+      "REPO",
+      "",
+      "%postun",
+      'if [ "$1" = "0" ]; then',
+      `  rm -f /etc/yum.repos.d/${packageName}.repo`,
+      "fi",
+      "",
+    );
+  }
   return lines.join("\n");
+}
+
+/**
+ * Throw unless `dnf` is a valid repository descriptor. `url` is written into
+ * the `.repo` file, so it must be a single safe token.
+ * @param {{ url: unknown, key: unknown }} dnf
+ * @returns {void}
+ */
+function validateDnf(dnf) {
+  let url;
+  try {
+    url = new URL(/** @type {string} */ (dnf.url));
+  } catch {
+    url = undefined;
+  }
+  /* http(s) only, and no whitespace that could break or extend the repo line. */
+  if (
+    url === undefined ||
+    (url.protocol !== "https:" && url.protocol !== "http:") ||
+    /\s/.test(/** @type {string} */ (dnf.url))
+  ) {
+    throw new Error(
+      `Expected "options.dnf.url" to be an http(s) URL without whitespace. Received: ${JSON.stringify(dnf.url)}`,
+    );
+  }
+  if (typeof dnf.key !== "string" || dnf.key === "") {
+    throw new Error(
+      `Expected "options.dnf.key" to be a path to the repository's public key. Received: ${JSON.stringify(dnf.key)}`,
+    );
+  }
 }
 
 /**
