@@ -245,7 +245,8 @@ Set `format: "deb"` on Linux to build a Debian `.deb`. The package installs the
 app under `/opt`, with a launcher on the `PATH`, a desktop entry and the icon.
 `version` comes from the manifest. `maintainer`, `description` and `homepage`
 default to the manifest's `author`, `description` and `homepage`; override them,
-and the `Section`, `Priority` and `Depends` fields, through the `deb` option.
+and the `Section`, `Priority`, `Depends` and `apt` (an apt source to register
+for updates) fields, through the `deb` option.
 
 ```javascript
 await nwbuild({

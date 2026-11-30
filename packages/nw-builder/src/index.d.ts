@@ -66,6 +66,7 @@ export interface Options<P extends SupportedPlatform = SupportedPlatform> {
     section?: string;
     priority?: "required" | "important" | "standard" | "optional" | "extra";
     depends?: string[];
+    apt?: { url: string; key: string; suite?: string };
   };
   /** NSIS installer options, used in package mode. The installer's version, publisher, copyright and `.ico` icon come from `app`.
    * @experimental

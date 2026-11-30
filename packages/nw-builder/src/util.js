@@ -254,6 +254,7 @@ function dmgOptions(options) {
  * @property {string}   [section]      Archive section, for the `Section` field.
  * @property {"required" | "important" | "standard" | "optional" | "extra"} [priority] Package priority.
  * @property {string[]} [depends]      Debian package names the app depends on. Defaults to the shared libraries a NW.js app needs.
+ * @property {{ url: string, key: string, suite?: string }} [apt]  Ship an apt source so the installed app updates with `apt`.
  */
 
 /**
@@ -263,7 +264,7 @@ function dmgOptions(options) {
  * built from a normal npm package needs no extra configuration.
  * @param  {Options}          options   Options after `parse()`.
  * @param  {PackageManifest | undefined}  manifest  The app's `package.json`.
- * @returns {{version: string | undefined, maintainer: string | undefined, description: string | undefined, homepage: string | undefined, section: string | undefined, priority: string | undefined, depends: string[] | undefined, icon: string | undefined, protocols: string[] | undefined}} Options for `deb()`.
+ * @returns {{version: string | undefined, maintainer: string | undefined, description: string | undefined, homepage: string | undefined, section: string | undefined, priority: string | undefined, depends: string[] | undefined, apt: { url: string, key: string, suite?: string } | undefined, icon: string | undefined, protocols: string[] | undefined}} Options for `deb()`.
  */
 function debOptions(options, manifest) {
   const app = options.app ?? {};
@@ -276,6 +277,7 @@ function debOptions(options, manifest) {
     section: deb.section,
     priority: deb.priority,
     depends: deb.depends,
+    apt: deb.apt,
     icon: app.icon,
     /* parse() has already split a CLI string into a list. */
     protocols: /** @type {string[] | undefined} */ (app.protocols),

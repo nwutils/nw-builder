@@ -85,7 +85,8 @@ The package installs the app under `/opt/<appName>`, with a launcher in
 `/usr/share/icons/hicolor`. `version` and `maintainer` are required. It is
 assembled in pure JavaScript, so it builds on any host, not only Debian based
 ones. `depends` defaults to the shared libraries a NW.js app needs; pass it to
-override the list.
+override the list. Pass `apt` to make the package register an apt source on
+install, so it updates with `apt` (see below).
 
 ### Updating Debian packages with apt
 
@@ -112,8 +113,28 @@ key as `<origin>.asc`. Signing uses the host's `gpg` and the key's private half
 never leaves it. Reading each package's control fields uses `dpkg-deb`, so the
 host needs it installed.
 
-A user trusts and follows the repository once, after which `apt upgrade` keeps
-the app current:
+To register the repository automatically, pass `apt` when building the `.deb`.
+The package then ships the repo's public key and, on install, writes an apt
+source `signed-by` it, so `apt upgrade` keeps the app current. A `postrm`
+removes the source on purge.
+
+```js
+await packager({
+  format: "deb",
+  appDir: "./out",
+  appName: "Demo",
+  version: "1.2.0",
+  maintainer: "Jane Doe <jane@example.com>",
+  outDir: "./dist",
+  apt: { url: "https://example.com/apt", key: "./dist/apt/demo.asc" },
+});
+```
+
+`key` is the public key `aptRepo` exported (`<origin>.asc`), or a dearmored
+`.gpg`. `apt`'s `signed-by` reads an armored `.asc` on apt 2.4 and later
+(Ubuntu 22.04+, Debian 12+); for older clients, ship a dearmored `.gpg` key.
+
+Otherwise a user can add the source by hand, once:
 
 ```sh
 sudo install -m 0644 <origin>.asc /etc/apt/keyrings/demo.asc
