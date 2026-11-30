@@ -299,7 +299,9 @@ For a Windows NSIS installer, set `nsis.sign` to Authenticode sign the app's
 executable and the installer with a certificate file. `certificateFile` is a
 PKCS#12 certificate and `password` defaults to the `CSC_KEY_PASSWORD`
 environment variable. It signs with `signtool` on Windows and `osslsigncode`
-elsewhere, so a Windows build can be signed from any host.
+elsewhere, so a Windows build can be signed from any host. When `nsis.sign` is
+omitted, it still signs if `CSC_LINK` (a certificate path or its base64) and
+`CSC_KEY_PASSWORD` are set in the environment.
 
 ```javascript
 await nwbuild({

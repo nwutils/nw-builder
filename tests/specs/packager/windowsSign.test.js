@@ -3,9 +3,11 @@ import child_process from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { after, before, describe, it } from "node:test";
+import { after, afterEach, before, beforeEach, describe, it } from "node:test";
 
-import signWindows from "../../../packages/packager/src/windowsSign.js";
+import signWindows, {
+  windowsSignFromEnv,
+} from "../../../packages/packager/src/windowsSign.js";
 
 /**
  * Whether a command line tool is available, so the tests that need it skip
@@ -181,4 +183,63 @@ describe("packager/windowsSign", function () {
       assert.match(verifySignature(exe2), /CN\s*=\s*Test Signing/);
     },
   );
+});
+
+describe("packager/windowsSign/windowsSignFromEnv", function () {
+  /** @type {string} */
+  let tmpDir;
+  /** The CSC_LINK / CSC_KEY_PASSWORD to restore after each test. @type {[string | undefined, string | undefined]} */
+  let previous;
+
+  before(function () {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "nwutils-packager-env-"));
+  });
+
+  beforeEach(function () {
+    previous = [process.env.CSC_LINK, process.env.CSC_KEY_PASSWORD];
+    delete process.env.CSC_LINK;
+    delete process.env.CSC_KEY_PASSWORD;
+  });
+
+  afterEach(function () {
+    for (const [name, value] of [
+      ["CSC_LINK", previous[0]],
+      ["CSC_KEY_PASSWORD", previous[1]],
+    ]) {
+      if (value === undefined) {
+        delete process.env[name];
+      } else {
+        process.env[name] = value;
+      }
+    }
+  });
+
+  after(function () {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it("returns undefined when CSC_LINK is not set", async function () {
+    assert.equal(await windowsSignFromEnv(tmpDir), undefined);
+  });
+
+  it("reads a certificate file path and password from the environment", async function () {
+    const certFile = path.join(tmpDir, "cert-path.p12");
+    fs.writeFileSync(certFile, "pkcs12");
+    process.env.CSC_LINK = certFile;
+    process.env.CSC_KEY_PASSWORD = "secret";
+    assert.deepEqual(await windowsSignFromEnv(tmpDir), {
+      certificateFile: certFile,
+      password: "secret",
+    });
+  });
+
+  it("decodes a base64 CSC_LINK into a certificate file", async function () {
+    process.env.CSC_LINK = Buffer.from("pkcs12-bytes").toString("base64");
+    const result = await windowsSignFromEnv(tmpDir);
+    /* The decoded certificate holds the original bytes. */
+    assert.equal(
+      fs.readFileSync(result.certificateFile, "utf8"),
+      "pkcs12-bytes",
+    );
+  });
 });
