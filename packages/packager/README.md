@@ -87,6 +87,41 @@ assembled in pure JavaScript, so it builds on any host, not only Debian based
 ones. `depends` defaults to the shared libraries a NW.js app needs; pass it to
 override the list.
 
+### Updating Debian packages with apt
+
+A `.deb` installs as root, so it cannot swap itself in place the way an AppImage
+does. Instead, serve the packages from an apt repository and let `apt` update
+them. `aptRepo` builds a flat, optionally signed repository from one or more
+`.deb` files:
+
+```js
+import { aptRepo } from "@nwutils/packager";
+
+await aptRepo({
+  debs: ["./dist/demo_1.0.0_amd64.deb", "./dist/demo_1.1.0_amd64.deb"],
+  outDir: "./dist/apt",
+  origin: "Demo",
+  sign: true,
+  signKey: "repo@example.com",
+});
+```
+
+It writes a `Packages` index and a `Release` file; with `sign`, it also writes
+the signed `InRelease` and `Release.gpg`, and exports the signing key's public
+key as `<origin>.asc`. Signing uses the host's `gpg` and the key's private half
+never leaves it. Reading each package's control fields uses `dpkg-deb`, so the
+host needs it installed.
+
+A user trusts and follows the repository once, after which `apt upgrade` keeps
+the app current:
+
+```sh
+sudo install -m 0644 <origin>.asc /etc/apt/keyrings/demo.asc
+echo "deb [signed-by=/etc/apt/keyrings/demo.asc] https://example.com/apt ./" \
+  | sudo tee /etc/apt/sources.list.d/demo.list
+sudo apt update && sudo apt upgrade
+```
+
 ### Self updating AppImages
 
 Set `publish` to where releases are uploaded, and `version` to the app's
