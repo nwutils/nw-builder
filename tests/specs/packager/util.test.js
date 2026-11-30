@@ -349,4 +349,101 @@ describe("packager/util", function () {
       assert.throws(() => util.windowsVersion("1.65536.0"), /at most 65535/);
     });
   });
+
+  describe("writeUpdateInfo", function () {
+    /** @type {string} */
+    let tmpDir;
+
+    before(async function () {
+      tmpDir = await fs.promises.mkdtemp(
+        path.join(os.tmpdir(), "nwutils-packager-updateinfo-"),
+      );
+    });
+
+    after(async function () {
+      await fs.promises.rm(tmpDir, { recursive: true, force: true });
+    });
+
+    /** Whether gpg is available, so the signing test skips without it. @type {boolean} */
+    const hasGpg = (() => {
+      try {
+        child_process.execFileSync("gpg", ["--version"], { stdio: "ignore" });
+        return true;
+      } catch {
+        return false;
+      }
+    })();
+
+    it("writes a manifest with the artifact hash, size and version", async function () {
+      const artifact = path.join(tmpDir, "Demo.AppImage");
+      await fs.promises.writeFile(artifact, "artifact");
+      const manifest = path.join(tmpDir, "latest-linux.yml");
+      await util.writeUpdateInfo({
+        filePath: artifact,
+        updateInfoPath: manifest,
+        version: "1.2.0",
+      });
+      const contents = await fs.promises.readFile(manifest, "utf8");
+      assert.match(contents, /version: "1\.2\.0"/);
+      assert.match(contents, /url: "Demo\.AppImage"/);
+      assert.match(contents, /sha512: "/);
+      /* Without a key, no detached signature is written. */
+      assert.equal(fs.existsSync(`${manifest}.asc`), false);
+    });
+
+    it(
+      "signs the manifest when a key is given",
+      { skip: hasGpg === false },
+      async function () {
+        /* A throwaway key in an isolated GnuPG home. */
+        const gnupgHome = path.join(tmpDir, "gnupg");
+        await fs.promises.mkdir(gnupgHome, { recursive: true, mode: 0o700 });
+        const keyParams = path.join(tmpDir, "key");
+        await fs.promises.writeFile(
+          keyParams,
+          [
+            "%no-protection",
+            "Key-Type: eddsa",
+            "Key-Curve: ed25519",
+            "Name-Real: Manifest Test",
+            "Name-Email: manifest-test@example.com",
+            "Expire-Date: 0",
+            "%commit",
+            "",
+          ].join("\n"),
+        );
+        child_process.execFileSync("gpg", ["--batch", "--gen-key", keyParams], {
+          env: { ...process.env, GNUPGHOME: gnupgHome },
+          stdio: "ignore",
+        });
+
+        const artifact = path.join(tmpDir, "Demo2.AppImage");
+        await fs.promises.writeFile(artifact, "artifact2");
+        const manifest = path.join(tmpDir, "latest-linux-signed.yml");
+        const previousHome = process.env.GNUPGHOME;
+        process.env.GNUPGHOME = gnupgHome;
+        try {
+          await util.writeUpdateInfo({
+            filePath: artifact,
+            updateInfoPath: manifest,
+            version: "1.2.0",
+            signKey: "manifest-test@example.com",
+          });
+          /* The detached signature verifies against the manifest. */
+          child_process.execFileSync(
+            "gpg",
+            ["--verify", `${manifest}.asc`, manifest],
+            { env: { ...process.env, GNUPGHOME: gnupgHome }, stdio: "ignore" },
+          );
+        } finally {
+          if (previousHome === undefined) {
+            delete process.env.GNUPGHOME;
+          } else {
+            process.env.GNUPGHOME = previousHome;
+          }
+        }
+        assert.ok(fs.existsSync(`${manifest}.asc`));
+      },
+    );
+  });
 });

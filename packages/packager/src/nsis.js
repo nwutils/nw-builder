@@ -24,6 +24,7 @@ import signWindows, { windowsSignFromEnv } from "./windowsSign.js";
  * @property {string}                       [makensisPath="makensis"] Path to the NSIS compiler. Defaults to `makensis` on the `PATH`.
  * @property {string[]}                     [protocols]        Experimental. Custom URL schemes the app handles, eg. `["myapp"]` for `myapp://` links. The installer registers each one for the current user, so opening such a link starts `<appName>.exe` with the URL as its argument. The uninstaller removes those still pointing at this installation.
  * @property {import("./appImage.js").PublishOptions} [publish] Experimental. Where releases are published. When set, an `app-update.yml` pointing at it is installed next to the executable and a `latest[-<arch>].yml` update info file is written next to the installer, for `@nwutils/updater` to self update from.
+ * @property {string} [manifestKey] Experimental. GPG key id to sign the update info file (`latest[-<arch>].yml`) with, producing a detached `.asc` for the updater to verify. Requires `publish` and `gpg` on the host.
  * @property {import("./windowsSign.js").WindowsSignOptions} [sign] Experimental. Code sign the app's executable and the installer with an Authenticode certificate. The `file` is filled in per signed file; pass the rest, eg. `certificateFile` and `password`. When unset, signing still happens if `CSC_LINK` (a certificate path or its base64) and `CSC_KEY_PASSWORD` are in the environment.
  */
 
@@ -94,6 +95,7 @@ async function nsis({
   startMenuShortcut = true,
   makensisPath = "makensis",
   publish,
+  manifestKey,
   protocols,
   sign,
 }) {
@@ -299,6 +301,7 @@ async function nsis({
           util.updateInfoFileName(resolvedArch, "win"),
         ),
         version,
+        signKey: manifestKey,
       });
     }
 

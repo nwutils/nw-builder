@@ -40,6 +40,7 @@ import util from "./util.js";
  * @property {string}                              [signKey]                                 ID of the GPG key to sign the AppImage with, used in package mode. Requires `sign`.
  * @property {import("@nwutils/packager").PublishOptions} [publish]                         Experimental. Where releases are published, used in package mode. Makes the AppImage, NSIS installation or DMG app self updatable with `@nwutils/updater`.
  * @property {boolean | string}                    [updateInformation]                       Experimental. AppImage zsync update information, used in package mode. `true` derives it from `publish`.
+ * @property {string}                              [manifestKey]                             Experimental. GPG key id to sign the update info file with, used in package mode.
  * @property {import("./util.js").DmgOptions}      [dmg]                                     Experimental. DMG options, used in package mode. Build on a MacOS host. With `publish`, the version comes from `app.CFBundleShortVersionString`.
  * @property {import("./util.js").NsisOptions}     [nsis]                                    Experimental. NSIS installer options, used in package mode. The installer's version, publisher, copyright and `.ico` icon come from `app`.
  */
@@ -296,6 +297,7 @@ async function nwbuild(options) {
             version: manifest.json?.version,
             publish: resolved.publish,
             updateInformation: resolved.updateInformation,
+            manifestKey: resolved.manifestKey,
             protocols: /** @type {string[] | undefined} */ (
               resolved.app.protocols
             ),
