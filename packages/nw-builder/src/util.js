@@ -144,7 +144,7 @@ import * as GlobModule from "glob";
  * @property {boolean | string}  [desktopShortcut]    If true, create a desktop shortcut. Defaults to true.
  * @property {boolean | string}  [startMenuShortcut]  If true, create a Start Menu shortcut. Defaults to true.
  * @property {string}            [makensisPath]       Path to the NSIS compiler. Defaults to `makensis` on the `PATH`.
- * @property {import("@nwutils/packager").WindowsSignOptions} [sign]  Code sign the executable and installer with an Authenticode certificate.
+ * @property {import("@nwutils/packager").WindowsSignOptions} [sign]  Experimental. Code sign the executable and installer with an Authenticode certificate.
  */
 
 /**
