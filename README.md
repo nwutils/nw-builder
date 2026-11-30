@@ -28,7 +28,7 @@ The goal is a one-command build, sign, package and publish for NW.js apps. Each 
 - **packager**
   - [ ] `rpm` packages (accepted as a format today, not yet built).
 - **updater**
-  - [ ] Update apps installed from `deb` and `rpm` packages.
+  - [ ] Update apps installed from `rpm` packages (a dnf/yum repository; `deb` updates go through the apt repository `@nwutils/packager` generates).
 
 #### Stage 2: Trusted releases
 
