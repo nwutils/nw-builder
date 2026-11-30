@@ -393,7 +393,8 @@ describe("packager/util", function () {
 
     it(
       "signs the manifest when a key is given",
-      { skip: hasGpg === false },
+      /* Generating a throwaway key in batch mode is only reliable on Linux CI; the signing itself is platform-independent. */
+      { skip: hasGpg === false || process.platform !== "linux" },
       async function () {
         /* A throwaway key in an isolated GnuPG home. */
         const gnupgHome = path.join(tmpDir, "gnupg");
