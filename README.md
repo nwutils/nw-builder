@@ -30,7 +30,7 @@ Done.
 
 - **packager**
   - [ ] Sign and notarize MacOS apps outside the DMG step: hardened runtime, entitlements, stapling, NW.js' helper apps.
-  - [ ] Sign Windows executables and installers (`signtool`, Azure Trusted Signing).
+  - [ ] Windows signing via Azure Trusted Signing (Authenticode signing with a certificate file is done, via `signtool` on Windows and `osslsigncode` elsewhere).
   - [ ] Read signing credentials from environment variables, and sign automatically when they're set.
 - **updater**
   - [ ] Sign update manifests and verify them, and the downloaded update, before installing.

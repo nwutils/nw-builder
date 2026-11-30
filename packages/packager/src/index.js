@@ -19,6 +19,7 @@ import util from "./util.js";
 /**
  * Where releases are published, for packagers that support self updating.
  * @typedef {import("./appImage.js").PublishOptions} PublishOptions
+ * @typedef {import("./windowsSign.js").WindowsSignOptions} WindowsSignOptions
  */
 
 /**
@@ -59,3 +60,4 @@ const { desktopExecArg } = util;
 export { desktopExecArg };
 export { default as aptRepo } from "./aptRepo.js";
 export { default as dnfRepo } from "./dnfRepo.js";
+export { default as signWindows } from "./windowsSign.js";
