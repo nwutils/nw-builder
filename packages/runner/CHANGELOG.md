@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.8](https://github.com/nwutils/nw-builder/compare/@nwutils/runner-v0.2.7...@nwutils/runner-v0.2.8) (2026-11-30)
+
+
+### Bug Fixes
+
+* restore the original license, mark certain features experimental, update roadmap ([#1756](https://github.com/nwutils/nw-builder/issues/1756)) ([bdaa396](https://github.com/nwutils/nw-builder/commit/bdaa396143c2a378e532f9c9f41b36a18782323a))
+
 ## [0.2.7](https://github.com/nwutils/nw-builder/compare/@nwutils/runner-v0.2.6...@nwutils/runner-v0.2.7) (2026-10-16)
 
 

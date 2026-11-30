@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](http://semver.org/) using [Con
 
 Since `v4.6.0`, we have switched to automated releases and this file does not need to be manually updated.
 
+## [4.27.0](https://github.com/nwutils/nw-builder/compare/nw-builder-v4.26.1...nw-builder-v4.27.0) (2026-11-30)
+
+
+### Features
+
+* **builder:** compile JS with nwjc ([#1762](https://github.com/nwutils/nw-builder/issues/1762)) ([21decad](https://github.com/nwutils/nw-builder/commit/21decad136b72dc8a7a7172f506dab90f3fb83cd))
+* **builder:** leave out development files and dev dependencies ([#1764](https://github.com/nwutils/nw-builder/issues/1764)) ([857737e](https://github.com/nwutils/nw-builder/commit/857737e29f36c38f15c5ba7c1b83bbaa02d456b9))
+* **builder:** rebuild native addons ([#1761](https://github.com/nwutils/nw-builder/issues/1761)) ([77f2fc9](https://github.com/nwutils/nw-builder/commit/77f2fc992bd0ad4006d7387c42872da37eefaa98))
+* **packager:** Authenticode sign Windows builds ([#1771](https://github.com/nwutils/nw-builder/issues/1771)) ([c9f039e](https://github.com/nwutils/nw-builder/commit/c9f039e5d77ea33506bbb89e40dd7f5e04eb586f))
+* **packager:** build Debian package ([#1765](https://github.com/nwutils/nw-builder/issues/1765)) ([6ecba50](https://github.com/nwutils/nw-builder/commit/6ecba50a99c615b83c76856867ca10ddfb6ad2fd))
+* **packager:** build RPM package ([#1768](https://github.com/nwutils/nw-builder/issues/1768)) ([8299aeb](https://github.com/nwutils/nw-builder/commit/8299aeb865b2ac6a73d7ebf3aa8bcfbca398c553))
+* **packager:** register a dnf repository from an rpm ([#1770](https://github.com/nwutils/nw-builder/issues/1770)) ([aa8ef78](https://github.com/nwutils/nw-builder/commit/aa8ef7832ed1199e10203e7fdcf94ff57750bb4e))
+* **packager:** register an apt source from a deb ([#1767](https://github.com/nwutils/nw-builder/issues/1767)) ([ff0e961](https://github.com/nwutils/nw-builder/commit/ff0e961c1f0b14851277e08335040588ae4f5ec5))
+* **packager:** sign Windows builds from env credentials ([#1772](https://github.com/nwutils/nw-builder/issues/1772)) ([b1c413b](https://github.com/nwutils/nw-builder/commit/b1c413b895460eb173b9481df984495a7f2484b8))
+
+
+### Bug Fixes
+
+* restore the original license, mark certain features experimental, update roadmap ([#1756](https://github.com/nwutils/nw-builder/issues/1756)) ([bdaa396](https://github.com/nwutils/nw-builder/commit/bdaa396143c2a378e532f9c9f41b36a18782323a))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @nwutils/builder bumped from ^0.3.1 to ^0.4.0
+    * @nwutils/getter bumped from ^0.3.2 to ^0.3.3
+    * @nwutils/packager bumped from ^0.9.0 to ^0.10.0
+    * @nwutils/runner bumped from ^0.2.7 to ^0.2.8
+
 ## [4.26.1](https://github.com/nwutils/nw-builder/compare/nw-builder-v4.26.0...nw-builder-v4.26.1) (2026-11-22)
 
 
