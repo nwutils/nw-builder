@@ -5,6 +5,7 @@ import path from "node:path";
 import process from "node:process";
 
 import util from "./util.js";
+import signWindows from "./windowsSign.js";
 
 /**
  * @typedef  {object}                       NsisOptions
@@ -23,6 +24,7 @@ import util from "./util.js";
  * @property {string}                       [makensisPath="makensis"] Path to the NSIS compiler. Defaults to `makensis` on the `PATH`.
  * @property {string[]}                     [protocols]        Experimental. Custom URL schemes the app handles, eg. `["myapp"]` for `myapp://` links. The installer registers each one for the current user, so opening such a link starts `<appName>.exe` with the URL as its argument. The uninstaller removes those still pointing at this installation.
  * @property {import("./appImage.js").PublishOptions} [publish] Experimental. Where releases are published. When set, an `app-update.yml` pointing at it is installed next to the executable and a `latest[-<arch>].yml` update info file is written next to the installer, for `@nwutils/updater` to self update from.
+ * @property {import("./windowsSign.js").WindowsSignOptions} [sign] Experimental. Code sign the app's executable and the installer with an Authenticode certificate. The `file` is filled in per signed file; pass the rest, eg. `certificateFile` and `password`.
  */
 
 /**
@@ -93,6 +95,7 @@ async function nsis({
   makensisPath = "makensis",
   publish,
   protocols,
+  sign,
 }) {
   if (typeof appDir !== "string" || appDir === "") {
     throw new Error(
@@ -207,6 +210,11 @@ async function nsis({
     );
   }
 
+  /* Sign the app executable before packaging, so the installed app is signed too. */
+  if (sign !== undefined) {
+    await signWindows({ ...sign, file: executablePath });
+  }
+
   const resolvedOutDir = path.resolve(outDir ?? path.dirname(resolvedAppDir));
   await fs.promises.mkdir(resolvedOutDir, { recursive: true });
   const installerPath = path.resolve(
@@ -271,6 +279,11 @@ async function nsis({
         );
       }
       throw error;
+    }
+
+    /* Sign the installer before its hash is written, so the update info matches. */
+    if (sign !== undefined) {
+      await signWindows({ ...sign, file: installerPath });
     }
 
     if (publish !== undefined) {

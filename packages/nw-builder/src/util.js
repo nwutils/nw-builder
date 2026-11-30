@@ -144,6 +144,7 @@ import * as GlobModule from "glob";
  * @property {boolean | string}  [desktopShortcut]    If true, create a desktop shortcut. Defaults to true.
  * @property {boolean | string}  [startMenuShortcut]  If true, create a Start Menu shortcut. Defaults to true.
  * @property {string}            [makensisPath]       Path to the NSIS compiler. Defaults to `makensis` on the `PATH`.
+ * @property {import("@nwutils/packager").WindowsSignOptions} [sign]  Code sign the executable and installer with an Authenticode certificate.
  */
 
 /**
@@ -168,7 +169,7 @@ function builderApp(options) {
  * Windows `options.app` values `@nwutils/builder` also writes into the
  * executable, so both agree.
  * @param  {Options}  options  Options after `parse()`.
- * @returns {{version: string, icon: string | undefined, publisher: string | undefined, copyright: string | undefined, appId: string | undefined, license: string | undefined, desktopShortcut: boolean, startMenuShortcut: boolean, makensisPath: string | undefined, publish: import("@nwutils/packager").PublishOptions | undefined, protocols: string[] | undefined}} Options for `nsis()`.
+ * @returns {{version: string, icon: string | undefined, publisher: string | undefined, copyright: string | undefined, appId: string | undefined, license: string | undefined, desktopShortcut: boolean, startMenuShortcut: boolean, makensisPath: string | undefined, sign: import("@nwutils/packager").WindowsSignOptions | undefined, publish: import("@nwutils/packager").PublishOptions | undefined, protocols: string[] | undefined}} Options for `nsis()`.
  */
 function nsisOptions(options) {
   const app = options.app ?? {};
@@ -196,6 +197,7 @@ function nsisOptions(options) {
     desktopShortcut: /** @type {boolean} */ (nsis.desktopShortcut ?? true),
     startMenuShortcut: /** @type {boolean} */ (nsis.startMenuShortcut ?? true),
     makensisPath: nsis.makensisPath,
+    sign: nsis.sign,
     publish: options.publish,
     /* parse() has already split a CLI string into a list. */
     protocols: /** @type {string[] | undefined} */ (app.protocols),

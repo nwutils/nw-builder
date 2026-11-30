@@ -307,6 +307,33 @@ It needs the NSIS compiler, `makensis`, installed on the host. It runs on
 Linux (`apt install nsis`) and MacOS (`brew install makensis`) too, so a Windows
 installer can be built from any platform. On Windows, `choco install nsis`.
 
+### Code signing the installer
+
+Pass `sign` to Authenticode sign the app's executable (before it is packaged, so
+the installed app is signed too) and the installer:
+
+```js
+await packager({
+  format: "nsis",
+  appDir: "./out",
+  appName: "Demo",
+  version: "1.2.0",
+  outDir: "./dist",
+  sign: {
+    certificateFile: "./cert.p12",
+    password: process.env.CSC_KEY_PASSWORD,
+    timestampUrl: "http://timestamp.digicert.com",
+  },
+});
+```
+
+`certificateFile` is a PKCS#12 certificate (`.p12` or `.pfx`); `password`
+defaults to the `CSC_KEY_PASSWORD` environment variable. A `timestampUrl` keeps
+the signature valid after the certificate expires. On Windows it signs with
+Microsoft's `signtool`; on Linux and MacOS, with `osslsigncode`, so a Windows
+build can be signed from any host. `signWindows` is also exported to sign a PE
+file (`.exe`, `.dll`, `.msi`) on its own.
+
 ### Self updating NSIS installs
 
 Set `publish`, the same way as for [AppImages](#self-updating-appimages):

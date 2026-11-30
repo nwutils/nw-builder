@@ -295,6 +295,25 @@ await nwbuild({
 });
 ```
 
+For a Windows NSIS installer, set `nsis.sign` to Authenticode sign the app's
+executable and the installer with a certificate file. `certificateFile` is a
+PKCS#12 certificate and `password` defaults to the `CSC_KEY_PASSWORD`
+environment variable. It signs with `signtool` on Windows and `osslsigncode`
+elsewhere, so a Windows build can be signed from any host.
+
+```javascript
+await nwbuild({
+  mode: "package",
+  format: "nsis",
+  nsis: {
+    sign: {
+      certificateFile: "./cert.p12",
+      timestampUrl: "http://timestamp.digicert.com",
+    },
+  },
+});
+```
+
 #### Self updating
 
 Set `publish` to where releases are uploaded to make the AppImage self updatable

@@ -691,6 +691,7 @@ describe("util/nsisOptions", function () {
         desktopShortcut: false,
         startMenuShortcut: true,
         makensisPath: "/opt/nsis/makensis",
+        sign: undefined,
         publish: { provider: "github", owner: "nwutils", repo: "demo" },
         protocols: ["myapp"],
       },

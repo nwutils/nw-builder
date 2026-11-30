@@ -139,6 +139,13 @@ export interface NsisOptions {
   startMenuShortcut?: boolean;
   /** Path to the NSIS compiler. Defaults to `makensis` on the `PATH`. */
   makensisPath?: string;
+  /** Code sign the executable and installer with an Authenticode certificate. */
+  sign?: {
+    certificateFile: string;
+    password?: string;
+    timestampUrl?: string;
+    name?: string;
+  };
 }
 
 /** Platform-specific application options */
