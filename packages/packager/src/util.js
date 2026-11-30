@@ -1,3 +1,4 @@
+import child_process from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -372,9 +373,17 @@ function appUpdateYaml(publish) {
  * @param  {string}  options.filePath        Path to the packaged artifact, eg. the AppImage or installer.
  * @param  {string}  options.updateInfoPath  Path the update info file is written to.
  * @param  {string}  options.version         Version of the application.
+ * @param  {string}  [options.signKey]       When set, GPG sign the update info file with this key, producing a detached `<updateInfoPath>.asc`, so the updater can verify the manifest before trusting it. Upload the signature to the release too.
+ * @param  {string}  [options.gpgPath = "gpg"] Path to the `gpg` binary, used when `signKey` is set.
  * @returns {Promise<void>}
  */
-async function writeUpdateInfo({ filePath, updateInfoPath, version }) {
+async function writeUpdateInfo({
+  filePath,
+  updateInfoPath,
+  version,
+  signKey,
+  gpgPath = "gpg",
+}) {
   const fileName = path.basename(filePath);
   const sha512Digest = await sha512(filePath);
   const { size } = await fs.promises.stat(filePath);
@@ -388,6 +397,27 @@ async function writeUpdateInfo({ filePath, updateInfoPath, version }) {
       releaseDate: new Date().toISOString(),
     }),
   );
+  /*
+   * The manifest carries the artifact's hash, so a signature over the manifest
+   * lets the updater reject a tampered manifest before it downloads anything.
+   */
+  if (signKey !== undefined) {
+    child_process.execFileSync(
+      gpgPath,
+      [
+        "--local-user",
+        signKey,
+        "--batch",
+        "--yes",
+        "--detach-sign",
+        "--armor",
+        "--output",
+        `${updateInfoPath}.asc`,
+        updateInfoPath,
+      ],
+      { stdio: "inherit" },
+    );
+  }
 }
 
 /**

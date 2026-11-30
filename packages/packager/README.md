@@ -241,6 +241,13 @@ Upload both the AppImage and the update info file to every release.
 [`@nwutils/updater`](https://www.npmjs.com/package/@nwutils/updater) reads them
 at runtime to check for, download and install updates.
 
+Set `manifestKey` to a GPG key id to also sign the update info file, producing a
+detached `latest-linux[-<arch>].yml.asc` next to it (also for `nsis` and `dmg`).
+Upload the signature too, so the updater can verify the manifest has not been
+tampered with before it trusts the version and hash. The artifact itself is
+verified by its own signature (the AppImage's GPG signature, the installer's or
+app's code signature).
+
 ```js
 await packager({
   format: "AppImage",

@@ -122,6 +122,7 @@ import * as GlobModule from "glob";
  * @property {string}                                                [signKey]           GPG key to sign the AppImage with, used in package mode
  * @property {import("@nwutils/packager").PublishOptions}            [publish]           Experimental. Where releases are published, used in package mode
  * @property {boolean | string}                                      [updateInformation] Experimental. AppImage zsync update information, used in package mode
+ * @property {string}                                                [manifestKey]       Experimental. GPG key id to sign the update info file with, used in package mode
  * @property {NsisOptions}                                           [nsis]              Experimental. NSIS installer options, used in package mode
  * @property {DmgOptions}                                            [dmg]               Experimental. DMG options, used in package mode
  * @property {string[]}                                              [argv]             CLI arguments passed to the NW.js process in run mode
@@ -169,7 +170,7 @@ function builderApp(options) {
  * Windows `options.app` values `@nwutils/builder` also writes into the
  * executable, so both agree.
  * @param  {Options}  options  Options after `parse()`.
- * @returns {{version: string, icon: string | undefined, publisher: string | undefined, copyright: string | undefined, appId: string | undefined, license: string | undefined, desktopShortcut: boolean, startMenuShortcut: boolean, makensisPath: string | undefined, sign: import("@nwutils/packager").WindowsSignOptions | undefined, publish: import("@nwutils/packager").PublishOptions | undefined, protocols: string[] | undefined}} Options for `nsis()`.
+ * @returns {{version: string, icon: string | undefined, publisher: string | undefined, copyright: string | undefined, appId: string | undefined, license: string | undefined, desktopShortcut: boolean, startMenuShortcut: boolean, makensisPath: string | undefined, sign: import("@nwutils/packager").WindowsSignOptions | undefined, manifestKey: string | undefined, publish: import("@nwutils/packager").PublishOptions | undefined, protocols: string[] | undefined}} Options for `nsis()`.
  */
 function nsisOptions(options) {
   const app = options.app ?? {};
@@ -198,6 +199,7 @@ function nsisOptions(options) {
     startMenuShortcut: /** @type {boolean} */ (nsis.startMenuShortcut ?? true),
     makensisPath: nsis.makensisPath,
     sign: nsis.sign,
+    manifestKey: options.manifestKey,
     publish: options.publish,
     /* parse() has already split a CLI string into a list. */
     protocols: /** @type {string[] | undefined} */ (app.protocols),
@@ -220,7 +222,7 @@ function nsisOptions(options) {
  * `options.app` value `@nwutils/builder` also writes into `Info.plist`, so both
  * agree.
  * @param  {Options}  options  Options after `parse()`.
- * @returns {{version: string | undefined, volumeName: string | undefined, signIdentity: string | undefined, hdiutilPath: string | undefined, dittoPath: string | undefined, codesignPath: string | undefined, publish: import("@nwutils/packager").PublishOptions | undefined}} Options for `dmg()`.
+ * @returns {{version: string | undefined, volumeName: string | undefined, signIdentity: string | undefined, hdiutilPath: string | undefined, dittoPath: string | undefined, codesignPath: string | undefined, publish: import("@nwutils/packager").PublishOptions | undefined, manifestKey: string | undefined}} Options for `dmg()`.
  */
 function dmgOptions(options) {
   const app = options.app ?? {};
@@ -244,6 +246,7 @@ function dmgOptions(options) {
     dittoPath: dmg.dittoPath,
     codesignPath: dmg.codesignPath,
     publish: options.publish,
+    manifestKey: options.manifestKey,
   };
 }
 

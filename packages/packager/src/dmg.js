@@ -16,6 +16,7 @@ import util from "./util.js";
  * @property {string}                       [signIdentity]     Experimental. Code signing identity, eg. `"Developer ID Application: ACME (TEAMID)"`, or `"-"` to sign ad-hoc. When set, the app is signed with `codesign` before it is put in the DMG. Sign here rather than before packaging when `publish` is set, since adding `app-update.yml` changes the bundle.
  * @property {string}                       [version]          Version of the application, eg. `"1.2.0"`. Required when `publish` is set: it is written to the update info file `@nwutils/updater` compares against.
  * @property {import("./appImage.js").PublishOptions} [publish] Experimental. Where releases are published. When set, an `app-update.yml` pointing at it is added to the app's `Contents/Resources`, and a `<appName>-<arch>-mac.zip` update archive and a `latest-mac[-<arch>].yml` update info file are written next to the DMG, for `@nwutils/updater` to self update from.
+ * @property {string} [manifestKey] Experimental. GPG key id to sign the update info file (`latest-mac[-<arch>].yml`) with, producing a detached `.asc` for the updater to verify. Requires `publish` and `gpg` on the host.
  * @property {string}                       [hdiutilPath="hdiutil"]   Path to `hdiutil`, which creates the DMG.
  * @property {string}                       [dittoPath="ditto"]       Path to `ditto`, which creates the update archive.
  * @property {string}                       [codesignPath="codesign"] Path to `codesign`, which signs the app.
@@ -49,6 +50,7 @@ async function dmg({
   signIdentity,
   version,
   publish,
+  manifestKey,
   hdiutilPath = "hdiutil",
   dittoPath = "ditto",
   codesignPath = "codesign",
@@ -233,6 +235,7 @@ async function dmg({
           util.updateInfoFileName(resolvedArch, "osx"),
         ),
         version: /** @type {string} */ (version),
+        signKey: manifestKey,
       });
     }
 

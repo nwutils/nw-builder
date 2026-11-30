@@ -692,6 +692,7 @@ describe("util/nsisOptions", function () {
         startMenuShortcut: true,
         makensisPath: "/opt/nsis/makensis",
         sign: undefined,
+        manifestKey: undefined,
         publish: { provider: "github", owner: "nwutils", repo: "demo" },
         protocols: ["myapp"],
       },
@@ -743,6 +744,7 @@ describe("util/dmgOptions", function () {
         dittoPath: "/usr/bin/ditto",
         codesignPath: "/usr/bin/codesign",
         publish: { provider: "github", owner: "nwutils", repo: "demo" },
+        manifestKey: undefined,
       },
     );
   });
