@@ -206,7 +206,7 @@ nwbuild({
 ### Package Mode
 
 > [!WARNING]
-> Experimental: package mode and its options (`format`, `nsis`, `dmg`, `publish`, `updateInformation`) may change or be removed in a minor release.
+> Experimental: package mode and its options (`format`, `nsis`, `dmg`, `deb`, `publish`, `updateInformation`) may change or be removed in a minor release.
 
 Builds the application, then packages the `outDir` produced by the build via
 [`@nwutils/packager`](https://www.npmjs.com/package/@nwutils/packager). `mode: "package"` resolves with the path to the resulting packaged artifact instead of `undefined`.
@@ -230,12 +230,31 @@ await nwbuild({
 });
 ```
 
-`format` selects the packager to run. It defaults to `"AppImage"` on Linux, `"nsis"` on Windows and `"dmg"` on MacOS. Only `"AppImage"`, `"nsis"` and `"dmg"` are implemented today - `deb`, `rpm` and `msix` are reserved for later.
+`format` selects the packager to run. It defaults to `"AppImage"` on Linux, `"nsis"` on Windows and `"dmg"` on MacOS. Only `"AppImage"`, `"deb"`, `"nsis"` and `"dmg"` are implemented today - `rpm` and `msix` are reserved for later.
 
 ```javascript
 const appImagePath = await nwbuild({
   mode: "package",
   format: "AppImage",
+});
+```
+
+#### Debian package
+
+Set `format: "deb"` on Linux to build a Debian `.deb`. The package installs the
+app under `/opt`, with a launcher on the `PATH`, a desktop entry and the icon.
+`version` comes from the manifest. `maintainer`, `description` and `homepage`
+default to the manifest's `author`, `description` and `homepage`; override them,
+and the `Section`, `Priority` and `Depends` fields, through the `deb` option.
+
+```javascript
+await nwbuild({
+  mode: "package",
+  format: "deb",
+  deb: {
+    maintainer: "Jane Doe <jane@example.com>",
+    depends: ["libgtk-3-0", "libnss3"],
+  },
 });
 ```
 

@@ -72,6 +72,7 @@ import * as GlobModule from "glob";
  * @property {string}          [version]      Package version
  * @property {string}          [author]       Package author
  * @property {string}          [description]  Package description
+ * @property {string}          [homepage]     Project homepage URL
  * @property {{icon?: string}} [window]       NW.js manifest `window` configuration
  * @property {object}          [nwbuild]      `nwbuild` options embedded in the manifest
  */
@@ -114,6 +115,7 @@ import * as GlobModule from "glob";
  * @property {boolean | string}                                      [nativeAddon]      Get Node native addons
  * @property {import("@nwutils/builder").CompileEntry[]}             [compile]          Experimental. JS files in the app to compile with `nwjc`
  * @property {"AppImage" | "deb" | "rpm" | "msix" | "nsis" | "dmg"} [format]            Experimental. Packaged output format, used in package mode. `"deb"`, `"rpm"` and `"msix"` are not implemented yet.
+ * @property {DebOptions}                                            [deb]              Experimental. Debian `.deb` package options, used in package mode
  * @property {boolean | string}                                      [sign]              If true, sign the AppImage, used in package mode
  * @property {string}                                                [signKey]           GPG key to sign the AppImage with, used in package mode
  * @property {import("@nwutils/packager").PublishOptions}            [publish]           Experimental. Where releases are published, used in package mode
@@ -238,6 +240,45 @@ function dmgOptions(options) {
     dittoPath: dmg.dittoPath,
     codesignPath: dmg.codesignPath,
     publish: options.publish,
+  };
+}
+
+/**
+ * Debian package options that have no equivalent in `options.app` or the
+ * manifest. `maintainer`, `description` and `homepage` fall back to the
+ * manifest's `author`, `description` and `homepage` when not set here.
+ * @typedef  {object}   DebOptions
+ * @property {string}   [maintainer]   Package maintainer, as `Name <email>`. Defaults to the manifest's `author`.
+ * @property {string}   [description]  Package description. Defaults to the manifest's `description`.
+ * @property {string}   [homepage]     Project URL. Defaults to the manifest's `homepage`.
+ * @property {string}   [section]      Archive section, for the `Section` field.
+ * @property {"required" | "important" | "standard" | "optional" | "extra"} [priority] Package priority.
+ * @property {string[]} [depends]      Debian package names the app depends on. Defaults to the shared libraries a NW.js app needs.
+ */
+
+/**
+ * Map resolved options to the options `@nwutils/packager`'s `deb()` takes,
+ * besides `appDir`, `appName` and `arch`. The version comes from the manifest,
+ * and `maintainer`, `description` and `homepage` fall back to it too, so a deb
+ * built from a normal npm package needs no extra configuration.
+ * @param  {Options}          options   Options after `parse()`.
+ * @param  {PackageManifest | undefined}  manifest  The app's `package.json`.
+ * @returns {{version: string | undefined, maintainer: string | undefined, description: string | undefined, homepage: string | undefined, section: string | undefined, priority: string | undefined, depends: string[] | undefined, icon: string | undefined, protocols: string[] | undefined}} Options for `deb()`.
+ */
+function debOptions(options, manifest) {
+  const app = options.app ?? {};
+  const deb = options.deb ?? {};
+  return {
+    version: manifest?.version,
+    maintainer: deb.maintainer ?? manifest?.author,
+    description: deb.description ?? manifest?.description,
+    homepage: deb.homepage ?? manifest?.homepage,
+    section: deb.section,
+    priority: deb.priority,
+    depends: deb.depends,
+    icon: app.icon,
+    /* parse() has already split a CLI string into a list. */
+    protocols: /** @type {string[] | undefined} */ (app.protocols),
   };
 }
 
@@ -1361,4 +1402,5 @@ export default {
   builderApp,
   nsisOptions,
   dmgOptions,
+  debOptions,
 };

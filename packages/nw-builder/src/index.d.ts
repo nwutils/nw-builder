@@ -52,10 +52,21 @@ export interface Options<P extends SupportedPlatform = SupportedPlatform> {
    * @experimental
    */
   compile?: (string | { path: string; module?: boolean })[];
-  /** Packaged output format, used in package mode. Defaults to `"AppImage"` on Linux, `"nsis"` on Windows and `"dmg"` on MacOS. Only `"AppImage"`, `"nsis"` and `"dmg"` are implemented today - `"deb"`, `"rpm"` and `"msix"` are not implemented yet.
+  /** Packaged output format, used in package mode. Defaults to `"AppImage"` on Linux, `"nsis"` on Windows and `"dmg"` on MacOS. Only `"AppImage"`, `"deb"`, `"nsis"` and `"dmg"` are implemented today - `"rpm"` and `"msix"` are not implemented yet.
    * @experimental
    */
   format?: "AppImage" | "deb" | "rpm" | "msix" | "nsis" | "dmg";
+  /** Debian `.deb` package options, used in package mode.
+   * @experimental
+   */
+  deb?: {
+    maintainer?: string;
+    description?: string;
+    homepage?: string;
+    section?: string;
+    priority?: "required" | "important" | "standard" | "optional" | "extra";
+    depends?: string[];
+  };
   /** NSIS installer options, used in package mode. The installer's version, publisher, copyright and `.ico` icon come from `app`.
    * @experimental
    */

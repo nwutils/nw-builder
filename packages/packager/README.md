@@ -12,7 +12,7 @@ Supported output formats, selected via `format`:
 | Format     | Platform | Status          |
 | ---------- | -------- | --------------- |
 | `AppImage` | Linux    | Implemented     |
-| `deb`      | Linux    | Not implemented |
+| `deb`      | Linux    | Implemented     |
 | `rpm`      | Linux    | Not implemented |
 | `msix`     | Windows  | Not implemented |
 | `nsis`     | Windows  | Implemented     |
@@ -64,6 +64,28 @@ console.log(`AppImage written to ${appImagePath}`);
 Signing needs `gpg` installed on the host and the secret key imported into its
 keyring. If the key is protected by a passphrase, set it in the
 `APPIMAGETOOL_SIGN_PASSPHRASE` environment variable
+
+### Debian package
+
+```js
+const debPath = await packager({
+  format: "deb",
+  appDir: "./out",
+  appName: "Demo",
+  version: "1.2.0",
+  maintainer: "Jane Doe <jane@example.com>",
+  outDir: "./dist",
+});
+
+console.log(`.deb written to ${debPath}`);
+```
+
+The package installs the app under `/opt/<appName>`, with a launcher in
+`/usr/bin`, a desktop entry in `/usr/share/applications` and the icon under
+`/usr/share/icons/hicolor`. `version` and `maintainer` are required. It is
+assembled in pure JavaScript, so it builds on any host, not only Debian based
+ones. `depends` defaults to the shared libraries a NW.js app needs; pass it to
+override the list.
 
 ### Self updating AppImages
 
