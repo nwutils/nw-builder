@@ -123,4 +123,30 @@ async function signWindows({
   return resolvedFile;
 }
 
+/**
+ * Build signing options from the environment, so a Windows build can be signed
+ * in CI without passing a `sign` option. Reads `CSC_LINK` (a path to a PKCS#12
+ * certificate, or its base64 for a secret) and `CSC_KEY_PASSWORD`. Returns
+ * `undefined` when `CSC_LINK` is not set, ie. no signing.
+ * @async
+ * @function
+ * @param  {string}  tmpDir  Directory a base64 `CSC_LINK` is decoded into.
+ * @returns {Promise<{ certificateFile: string, password: string | undefined } | undefined>}
+ * @experimental
+ */
+async function windowsSignFromEnv(tmpDir) {
+  const link = process.env.CSC_LINK;
+  if (link === undefined || link === "") {
+    return undefined;
+  }
+  /** `CSC_LINK` is a file path, or base64-encoded PKCS#12 for a CI secret. @type {string} */
+  let certificateFile = path.resolve(link);
+  if ((await util.fileExists(certificateFile)) === false) {
+    certificateFile = path.resolve(tmpDir, "certificate.p12");
+    await fs.promises.writeFile(certificateFile, Buffer.from(link, "base64"));
+  }
+  return { certificateFile, password: process.env.CSC_KEY_PASSWORD };
+}
+
 export default signWindows;
+export { windowsSignFromEnv };

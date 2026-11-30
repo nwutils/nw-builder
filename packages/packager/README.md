@@ -334,6 +334,16 @@ Microsoft's `signtool`; on Linux and MacOS, with `osslsigncode`, so a Windows
 build can be signed from any host. `signWindows` is also exported to sign a PE
 file (`.exe`, `.dll`, `.msi`) on its own.
 
+When `sign` is omitted, the installer is still signed if `CSC_LINK` and
+`CSC_KEY_PASSWORD` are set in the environment, so CI can sign without the
+certificate appearing in the build script. `CSC_LINK` is a path to the PKCS#12
+certificate, or its base64 for a secret:
+
+```sh
+export CSC_LINK=$(base64 -w0 cert.p12)
+export CSC_KEY_PASSWORD=...
+```
+
 ### Self updating NSIS installs
 
 Set `publish`, the same way as for [AppImages](#self-updating-appimages):

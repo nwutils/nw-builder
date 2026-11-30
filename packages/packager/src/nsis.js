@@ -5,7 +5,7 @@ import path from "node:path";
 import process from "node:process";
 
 import util from "./util.js";
-import signWindows from "./windowsSign.js";
+import signWindows, { windowsSignFromEnv } from "./windowsSign.js";
 
 /**
  * @typedef  {object}                       NsisOptions
@@ -24,7 +24,7 @@ import signWindows from "./windowsSign.js";
  * @property {string}                       [makensisPath="makensis"] Path to the NSIS compiler. Defaults to `makensis` on the `PATH`.
  * @property {string[]}                     [protocols]        Experimental. Custom URL schemes the app handles, eg. `["myapp"]` for `myapp://` links. The installer registers each one for the current user, so opening such a link starts `<appName>.exe` with the URL as its argument. The uninstaller removes those still pointing at this installation.
  * @property {import("./appImage.js").PublishOptions} [publish] Experimental. Where releases are published. When set, an `app-update.yml` pointing at it is installed next to the executable and a `latest[-<arch>].yml` update info file is written next to the installer, for `@nwutils/updater` to self update from.
- * @property {import("./windowsSign.js").WindowsSignOptions} [sign] Experimental. Code sign the app's executable and the installer with an Authenticode certificate. The `file` is filled in per signed file; pass the rest, eg. `certificateFile` and `password`.
+ * @property {import("./windowsSign.js").WindowsSignOptions} [sign] Experimental. Code sign the app's executable and the installer with an Authenticode certificate. The `file` is filled in per signed file; pass the rest, eg. `certificateFile` and `password`. When unset, signing still happens if `CSC_LINK` (a certificate path or its base64) and `CSC_KEY_PASSWORD` are in the environment.
  */
 
 /**
@@ -210,11 +210,6 @@ async function nsis({
     );
   }
 
-  /* Sign the app executable before packaging, so the installed app is signed too. */
-  if (sign !== undefined) {
-    await signWindows({ ...sign, file: executablePath });
-  }
-
   const resolvedOutDir = path.resolve(outDir ?? path.dirname(resolvedAppDir));
   await fs.promises.mkdir(resolvedOutDir, { recursive: true });
   const installerPath = path.resolve(
@@ -222,13 +217,23 @@ async function nsis({
     `${appName}-${resolvedArch}-Setup.exe`,
   );
 
-  const appFiles = await listAppFiles(resolvedAppDir);
-
   const scriptDir = await fs.promises.mkdtemp(
     path.join(os.tmpdir(), "nwutils-packager-nsis-"),
   );
 
   try {
+    /*
+     * Sign from the `sign` option, or from CSC_LINK / CSC_KEY_PASSWORD in the
+     * environment when it is not set, so CI can sign without passing options.
+     */
+    const effectiveSign = sign ?? (await windowsSignFromEnv(scriptDir));
+    /* Sign the app executable before packaging, so the installed app is signed too. */
+    if (effectiveSign !== undefined) {
+      await signWindows({ ...effectiveSign, file: executablePath });
+    }
+
+    const appFiles = await listAppFiles(resolvedAppDir);
+
     /*
      * Installed next to the NW.js executable, ie. at
      * `path.dirname(process.execPath)` at runtime, which is where
@@ -282,8 +287,8 @@ async function nsis({
     }
 
     /* Sign the installer before its hash is written, so the update info matches. */
-    if (sign !== undefined) {
-      await signWindows({ ...sign, file: installerPath });
+    if (effectiveSign !== undefined) {
+      await signWindows({ ...effectiveSign, file: installerPath });
     }
 
     if (publish !== undefined) {
