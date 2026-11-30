@@ -53,6 +53,7 @@ const DEFAULT_DEPENDS = [
  * @property {string[]}                 [depends]      Debian package names the app depends on, for the `Depends` field. Defaults to the shared libraries a NW.js app needs.
  * @property {string}                   [icon]         Path to a `.png` or `.svg` icon. Defaults to the `Icon` value read from `<appDir>/<appName>.desktop`.
  * @property {string[]}                 [protocols]    Experimental. Custom URL schemes the app handles, eg. `["myapp"]` for `myapp://` links. Adds `x-scheme-handler/<scheme>` to the desktop entry's `MimeType`, and `%U` to its `Exec` so the URL reaches the app.
+ * @property {{ url: string, key: string, suite?: string }} [apt]  Experimental. Ship an apt source so the installed app updates with `apt`. `url` is the repository's base URL, `key` the path to its public key file (armored `.asc` or dearmored `.gpg`), and `suite` the suite, defaulting to `"./"` for a flat repository. A `postinst` registers the source and a `postrm` removes it on purge.
  */
 
 /**
@@ -84,6 +85,7 @@ async function deb({
   depends = DEFAULT_DEPENDS,
   icon,
   protocols,
+  apt,
 }) {
   if (typeof appDir !== "string" || appDir === "") {
     throw new Error(
@@ -139,6 +141,10 @@ async function deb({
   }
 
   util.validateProtocols(protocols);
+
+  if (apt !== undefined) {
+    validateApt(apt);
+  }
 
   const resolvedArch =
     /** @type {"ia32" | "x64" | "arm64" | undefined} */ (arch) ??
@@ -294,6 +300,42 @@ async function deb({
       util.stringifyDesktopEntry(installedDesktopEntry),
     );
 
+    /* With `apt`, ship the repo key and register the source, so the app updates with apt. */
+    if (apt !== undefined) {
+      /* apt's `signed-by` accepts an armored `.asc` or a dearmored `.gpg`. */
+      const keyExtension =
+        path.extname(apt.key).toLowerCase() === ".gpg" ? ".gpg" : ".asc";
+      const keyringName = `${packageName}-keyring${keyExtension}`;
+      const keyringDir = path.resolve(dataDir, "usr", "share", "keyrings");
+      await fs.promises.mkdir(keyringDir, { recursive: true });
+      await fs.promises.cp(
+        path.resolve(apt.key),
+        path.resolve(keyringDir, keyringName),
+        { force: true },
+      );
+      /* `signed-by` ties the source to this key, so only it can sign updates. */
+      const sourceLine = `deb [signed-by=/usr/share/keyrings/${keyringName}] ${apt.url} ${apt.suite ?? "./"}`;
+      const listPath = `/etc/apt/sources.list.d/${packageName}.list`;
+      /* The source is written on `configure`, which covers both install and upgrade. */
+      await writeMaintainerScript(controlDir, "postinst", [
+        "#!/bin/sh",
+        "set -e",
+        'if [ "$1" = "configure" ]; then',
+        `  cat > ${listPath} <<'LIST'`,
+        sourceLine,
+        "LIST",
+        "fi",
+      ]);
+      /* The source is removed only on `purge`, so an upgrade keeps it. */
+      await writeMaintainerScript(controlDir, "postrm", [
+        "#!/bin/sh",
+        "set -e",
+        'if [ "$1" = "purge" ]; then',
+        `  rm -f ${listPath}`,
+        "fi",
+      ]);
+    }
+
     /* `Installed-Size` is the data tree's size in kibibytes, per Debian policy. */
     const installedSize = Math.ceil((await directorySize(dataDir)) / 1024);
 
@@ -343,6 +385,59 @@ async function deb({
   } finally {
     await fs.promises.rm(stageDir, { recursive: true, force: true });
   }
+}
+
+/**
+ * Throw unless `apt` is a valid apt source descriptor. `url` and `suite` are
+ * written into the source list, so they must be a single safe token each.
+ * @param {{ url: unknown, key: unknown, suite?: unknown }} apt
+ * @returns {void}
+ */
+function validateApt(apt) {
+  let url;
+  try {
+    url = new URL(/** @type {string} */ (apt.url));
+  } catch {
+    url = undefined;
+  }
+  /* http(s) only, and no whitespace that could break or extend the source line. */
+  if (
+    url === undefined ||
+    (url.protocol !== "https:" && url.protocol !== "http:") ||
+    /\s/.test(/** @type {string} */ (apt.url))
+  ) {
+    throw new Error(
+      `Expected "options.apt.url" to be an http(s) URL without whitespace. Received: ${JSON.stringify(apt.url)}`,
+    );
+  }
+  if (typeof apt.key !== "string" || apt.key === "") {
+    throw new Error(
+      `Expected "options.apt.key" to be a path to the repository's public key. Received: ${JSON.stringify(apt.key)}`,
+    );
+  }
+  if (
+    apt.suite !== undefined &&
+    (typeof apt.suite !== "string" || /\s/.test(apt.suite))
+  ) {
+    throw new Error(
+      `Expected "options.apt.suite" to be a string without whitespace, eg. "./". Received: ${JSON.stringify(apt.suite)}`,
+    );
+  }
+}
+
+/**
+ * Write a Debian maintainer script, which `dpkg` runs during install or
+ * removal, and make it executable.
+ * @param {string}   dir    The control directory.
+ * @param {string}   name   The script name, eg. "postinst".
+ * @param {string[]} lines  The script's lines.
+ * @returns {Promise<void>}
+ */
+async function writeMaintainerScript(dir, name, lines) {
+  const scriptPath = path.resolve(dir, name);
+  await fs.promises.writeFile(scriptPath, `${lines.join("\n")}\n`);
+  /* `dpkg` only runs a maintainer script that is executable. */
+  await fs.promises.chmod(scriptPath, 0o755);
 }
 
 /**

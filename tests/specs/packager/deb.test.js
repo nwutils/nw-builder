@@ -55,6 +55,26 @@ async function listTarball(data) {
   return paths;
 }
 
+/**
+ * Read one file's contents from a `.tar.gz`, given its bytes.
+ * @param {Buffer} data   The tarball's bytes.
+ * @param {string} entry  The entry path to read, eg. "./postinst".
+ * @returns {Promise<string>}
+ */
+async function readFromTarball(data, entry) {
+  const dir = await fs.promises.mkdtemp(
+    path.join(os.tmpdir(), "nwutils-deb-test-"),
+  );
+  const tmp = path.join(dir, "archive.tar.gz");
+  await fs.promises.writeFile(tmp, data);
+  try {
+    await tar.extract({ file: tmp, cwd: dir });
+    return await fs.promises.readFile(path.join(dir, entry), "utf8");
+  } finally {
+    await fs.promises.rm(dir, { recursive: true, force: true });
+  }
+}
+
 describe("packager/deb", function () {
   /** @type {string} */
   let tmpDir;
@@ -173,6 +193,50 @@ describe("packager/deb", function () {
       paths.some((entry) =>
         /icons\/hicolor\/\d+x\d+\/apps\/demo\.png$/.test(entry),
       ),
+    );
+  });
+
+  it("throws on an apt url that is not http(s)", async function () {
+    await assert.rejects(
+      deb({ ...base, apt: { url: "ftp://example.com", key: "k.asc" } }),
+      /options.apt.url/,
+    );
+  });
+
+  it("ships an apt source and maintainer scripts when apt is set", async function () {
+    /* A placeholder public key; deb only copies it into the package. */
+    const keyPath = path.join(tmpDir, "repo.asc");
+    await fs.promises.writeFile(
+      keyPath,
+      "-----BEGIN PGP PUBLIC KEY BLOCK-----\nx\n-----END PGP PUBLIC KEY BLOCK-----\n",
+    );
+    const aptOut = path.join(tmpDir, "apt-out");
+    await deb({
+      ...base,
+      outDir: aptOut,
+      apt: { url: "https://example.com/apt", key: keyPath },
+    });
+    const members = parseAr(
+      await fs.promises.readFile(path.join(aptOut, "demo_1.2.0_amd64.deb")),
+    );
+    const control = members.find((member) => member.name === "control.tar.gz");
+    const data = members.find((member) => member.name === "data.tar.gz");
+
+    /* The maintainer scripts register and unregister the source. */
+    const controlPaths = await listTarball(control.data);
+    assert.ok(controlPaths.includes("./postinst"));
+    assert.ok(controlPaths.includes("./postrm"));
+    /* The repo key ships so the source can be `signed-by` it. */
+    assert.ok(
+      (await listTarball(data.data)).includes(
+        "./usr/share/keyrings/demo-keyring.asc",
+      ),
+    );
+    /* The postinst writes the source list, signed by the shipped key. */
+    const postinst = await readFromTarball(control.data, "postinst");
+    assert.match(
+      postinst,
+      /deb \[signed-by=\/usr\/share\/keyrings\/demo-keyring\.asc\] https:\/\/example\.com\/apt \.\//,
     );
   });
 });
