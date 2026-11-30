@@ -13,7 +13,7 @@ Supported output formats, selected via `format`:
 | ---------- | -------- | --------------- |
 | `AppImage` | Linux    | Implemented     |
 | `deb`      | Linux    | Implemented     |
-| `rpm`      | Linux    | Not implemented |
+| `rpm`      | Linux    | Implemented     |
 | `msix`     | Windows  | Not implemented |
 | `nsis`     | Windows  | Implemented     |
 | `dmg`      | MacOS    | Implemented     |
@@ -142,6 +142,30 @@ echo "deb [signed-by=/etc/apt/keyrings/demo.asc] https://example.com/apt ./" \
   | sudo tee /etc/apt/sources.list.d/demo.list
 sudo apt update && sudo apt upgrade
 ```
+
+### RPM package
+
+Build the application with `platform: "linux"` first, then, on a host with the
+`rpm` tooling installed:
+
+```js
+const rpmPath = await packager({
+  format: "rpm",
+  appDir: "./out",
+  appName: "Demo",
+  version: "1.2.0",
+  outDir: "./dist",
+  license: "MIT",
+});
+// ./dist/demo-1.2.0-1.x86_64.rpm
+```
+
+The package installs the app under `/opt/<appName>`, with a launcher in
+`/usr/bin`, a desktop entry and a hicolor icon. It is built with `rpmbuild`, so
+the host needs the `rpm`/`rpm-build` tooling (`apt install rpm`,
+`dnf install rpm-build`), the way the DMG packager needs a MacOS host. `version`
+must not contain `-`, which RPM uses to separate it from the release. `requires`
+defaults to the shared libraries a NW.js app needs; pass it to override the list.
 
 ### Self updating AppImages
 

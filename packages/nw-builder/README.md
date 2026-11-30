@@ -206,7 +206,7 @@ nwbuild({
 ### Package Mode
 
 > [!WARNING]
-> Experimental: package mode and its options (`format`, `nsis`, `dmg`, `deb`, `publish`, `updateInformation`) may change or be removed in a minor release.
+> Experimental: package mode and its options (`format`, `nsis`, `dmg`, `deb`, `rpm`, `publish`, `updateInformation`) may change or be removed in a minor release.
 
 Builds the application, then packages the `outDir` produced by the build via
 [`@nwutils/packager`](https://www.npmjs.com/package/@nwutils/packager). `mode: "package"` resolves with the path to the resulting packaged artifact instead of `undefined`.
@@ -255,6 +255,26 @@ await nwbuild({
   deb: {
     maintainer: "Jane Doe <jane@example.com>",
     depends: ["libgtk-3-0", "libnss3"],
+  },
+});
+```
+
+#### RPM package
+
+Set `format: "rpm"` on Linux to build an RPM `.rpm`, on a host with the `rpm`
+tooling installed. The package installs the app under `/opt`, with a launcher on
+the `PATH`, a desktop entry and the icon. `version` comes from the manifest, and
+`summary`, `description`, `license` and `url` default to the manifest's
+`description`, `license` and `homepage`; override them, and the `Release` and
+`Requires` fields, through the `rpm` option.
+
+```javascript
+await nwbuild({
+  mode: "package",
+  format: "rpm",
+  rpm: {
+    license: "MIT",
+    requires: ["gtk3", "nss"],
   },
 });
 ```

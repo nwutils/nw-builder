@@ -73,6 +73,7 @@ import * as GlobModule from "glob";
  * @property {string}          [author]       Package author
  * @property {string}          [description]  Package description
  * @property {string}          [homepage]     Project homepage URL
+ * @property {string}          [license]      Package license, eg. an SPDX identifier
  * @property {{icon?: string}} [window]       NW.js manifest `window` configuration
  * @property {object}          [nwbuild]      `nwbuild` options embedded in the manifest
  */
@@ -116,6 +117,7 @@ import * as GlobModule from "glob";
  * @property {import("@nwutils/builder").CompileEntry[]}             [compile]          Experimental. JS files in the app to compile with `nwjc`
  * @property {"AppImage" | "deb" | "rpm" | "msix" | "nsis" | "dmg"} [format]            Experimental. Packaged output format, used in package mode. `"deb"`, `"rpm"` and `"msix"` are not implemented yet.
  * @property {DebOptions}                                            [deb]              Experimental. Debian `.deb` package options, used in package mode
+ * @property {RpmOptions}                                            [rpm]              Experimental. RPM `.rpm` package options, used in package mode
  * @property {boolean | string}                                      [sign]              If true, sign the AppImage, used in package mode
  * @property {string}                                                [signKey]           GPG key to sign the AppImage with, used in package mode
  * @property {import("@nwutils/packager").PublishOptions}            [publish]           Experimental. Where releases are published, used in package mode
@@ -278,6 +280,45 @@ function debOptions(options, manifest) {
     priority: deb.priority,
     depends: deb.depends,
     apt: deb.apt,
+    icon: app.icon,
+    /* parse() has already split a CLI string into a list. */
+    protocols: /** @type {string[] | undefined} */ (app.protocols),
+  };
+}
+
+/**
+ * RPM package options that have no equivalent in `options.app` or the
+ * manifest. `summary`, `description`, `license` and `url` fall back to the
+ * manifest's `description`, `license` and `homepage` when not set here.
+ * @typedef  {object}   RpmOptions
+ * @property {string}   [summary]      One line summary. Defaults to the manifest's `description`.
+ * @property {string}   [description]  Package description. Defaults to `summary`.
+ * @property {string}   [license]      Package license. Defaults to the manifest's `license`.
+ * @property {string}   [url]          Project URL. Defaults to the manifest's `homepage`.
+ * @property {string}   [release]      Package release, for the `Release` field.
+ * @property {string[]} [requires]     RPM package names the app depends on. Defaults to the shared libraries a NW.js app needs.
+ */
+
+/**
+ * Map resolved options to the options `@nwutils/packager`'s `rpm()` takes,
+ * besides `appDir`, `appName` and `arch`. The version comes from the manifest,
+ * and the metadata fields fall back to it, so an rpm built from a normal npm
+ * package needs no extra configuration.
+ * @param  {Options}          options   Options after `parse()`.
+ * @param  {PackageManifest | undefined}  manifest  The app's `package.json`.
+ * @returns {{version: string | undefined, summary: string | undefined, description: string | undefined, license: string | undefined, url: string | undefined, release: string | undefined, requires: string[] | undefined, icon: string | undefined, protocols: string[] | undefined}} Options for `rpm()`.
+ */
+function rpmOptions(options, manifest) {
+  const app = options.app ?? {};
+  const rpm = options.rpm ?? {};
+  return {
+    version: manifest?.version,
+    summary: rpm.summary ?? manifest?.description,
+    description: rpm.description ?? rpm.summary ?? manifest?.description,
+    license: rpm.license ?? manifest?.license,
+    url: rpm.url ?? manifest?.homepage,
+    release: rpm.release,
+    requires: rpm.requires,
     icon: app.icon,
     /* parse() has already split a CLI string into a list. */
     protocols: /** @type {string[] | undefined} */ (app.protocols),
@@ -1405,4 +1446,5 @@ export default {
   nsisOptions,
   dmgOptions,
   debOptions,
+  rpmOptions,
 };
