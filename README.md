@@ -20,6 +20,8 @@ Packages and options marked **experimental** are new and may change or be remove
 
 The goal is a one-command build, sign, package and publish for NW.js apps. Each package is completed first; [nw-builder](packages/nw-builder) exposes the features once they are done. [`@nwutils/updater`](https://www.npmjs.com/package/@nwutils/updater) is used alongside the packager to update installed apps.
 
+Every command targets one platform and architecture per run. Building for several targets is the caller's job: run the command once per target.
+
 ### Features
 
 #### Stage 1: Reliable builds
@@ -35,19 +37,10 @@ Done.
 
 #### Stage 3: Distribution
 
-- **getter**
-  - [ ] Download NW.js for several platforms and architectures in one call.
-- **runner**
-  - [ ] Start a ChromeDriver session against the app, for end-to-end tests.
-- **builder**
-  - [ ] Build for several platforms and architectures in one run.
-  - [ ] MacOS universal apps (x64 and arm64 in one bundle).
-  - [ ] Hooks before and after building (e.g. `afterBuild`).
 - **packager**
-  - [ ] Upload packages and update files to GitHub Releases or a generic server (`publish`).
   - [ ] `msix` and a portable Windows executable.
   - [ ] Flatpak, Snap and Pacman packages. Pacman packaging needs an Arch Linux environment to validate (`pacman`, `makepkg` and `repo-add` are not in Debian/Ubuntu), so a built `.pkg.tar.zst` can be test-installed before release.
-  - [ ] Hooks before and after packaging and signing, and artifact name templates.
+  - [ ] Artifact name templates.
 - **updater**
   - [ ] Differential (delta) updates.
   - [ ] Staged rollouts.
@@ -67,7 +60,7 @@ Done.
 #### Stage 5: nw-builder
 
 - [ ] Expose every feature above through one configuration and one command.
-- [ ] `--publish` that builds, signs, packages and uploads for every configured platform.
+- [ ] `--publish` that builds, signs, packages and uploads a release for one platform and architecture.
 - [ ] Check signing credentials, native-module toolchains and packaging tools with [`@nwutils/doctor`](packages/doctor).
 
 ### Bugs

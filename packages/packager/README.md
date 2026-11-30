@@ -439,6 +439,28 @@ restarts it. Adding `app-update.yml` changes the app, so sign it here with
 `signIdentity` rather than before packaging. A signed app only accepts updates
 signed by the same team.
 
+### Publishing
+
+Packaging writes the artifact and its update info files locally; `publish`
+uploads them to where releases are served, as a separate step. Package first,
+then publish the resulting files:
+
+```js
+import { publish } from "@nwutils/packager";
+
+await publish({
+  files: ["./dist/Demo-x86_64.AppImage", "./dist/latest-linux.yml"],
+  publish: { provider: "github", owner: "nwutils", repo: "demo" },
+  version: "1.2.0",
+});
+```
+
+For the `"github"` provider it creates (or reuses) the release tagged
+`v<version>` and uploads each file as an asset, replacing one of the same name.
+The token comes from `options.token` or the `GH_TOKEN` / `GITHUB_TOKEN`
+environment variable. For the `"generic"` provider it `PUT`s each file to
+`<url>/<name>`, so the server must accept `PUT` (eg. WebDAV or an object store).
+
 ## API Reference
 
 ### `packager({ format, ...options })`
