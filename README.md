@@ -38,7 +38,7 @@ Done.
 #### Stage 3: Distribution
 
 - **packager**
-  - [ ] `msix` and a portable Windows executable.
+  - [ ] A portable Windows executable.
   - [ ] Flatpak, Snap and Pacman packages. Pacman packaging needs an Arch Linux environment to validate (`pacman`, `makepkg` and `repo-add` are not in Debian/Ubuntu), so a built `.pkg.tar.zst` can be test-installed before release.
   - [ ] Artifact name templates.
 - **updater**

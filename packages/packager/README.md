@@ -9,14 +9,14 @@ Package NW.js applications for Linux, MacOS and Windows.
 
 Supported output formats, selected via `format`:
 
-| Format     | Platform | Status          |
-| ---------- | -------- | --------------- |
-| `AppImage` | Linux    | Implemented     |
-| `deb`      | Linux    | Implemented     |
-| `rpm`      | Linux    | Implemented     |
-| `msix`     | Windows  | Not implemented |
-| `nsis`     | Windows  | Implemented     |
-| `dmg`      | MacOS    | Implemented     |
+| Format     | Platform | Status      |
+| ---------- | -------- | ----------- |
+| `AppImage` | Linux    | Implemented |
+| `deb`      | Linux    | Implemented |
+| `rpm`      | Linux    | Implemented |
+| `msix`     | Windows  | Implemented |
+| `nsis`     | Windows  | Implemented |
+| `dmg`      | MacOS    | Implemented |
 
 ## Getting Started
 
@@ -381,6 +381,36 @@ Upload both the installer and `latest.yml` to every release.
 running application to exit instead of asking the user to close it, updates it
 silently, and starts the new version. Because it installs for the current user,
 updating never asks for administrator rights.
+
+### MSIX
+
+Build the application with `platform: "win"` first, then, on a Windows host with
+the Windows SDK installed:
+
+```js
+const msixPath = await packager({
+  format: "msix",
+  appDir: "./out",
+  appName: "Demo",
+  version: "1.2.0",
+  outDir: "./dist",
+  publisher: "CN=Example Corp",
+  logo: "./logo.png",
+  sign: {
+    certificateFile: "./cert.p12",
+    password: process.env.CSC_KEY_PASSWORD,
+  },
+});
+// ./dist/Demo-x64.msix
+```
+
+It writes an `AppxManifest.xml` for a full-trust desktop app and packs it with
+the SDK's `makeappx`, so it needs `makeappx` (and, to sign, `signtool`) on the
+host - the way the DMG packager needs MacOS. `publisher` is the package's
+`Identity` publisher and **must equal the signing certificate's subject**, or
+Windows refuses to install the package. `logo` is a square `.png` used for the
+package and tile images. An MSIX must be signed to install: pass `sign`, as for
+the NSIS installer.
 
 ### DMG
 

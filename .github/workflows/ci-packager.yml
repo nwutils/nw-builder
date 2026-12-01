@@ -97,6 +97,11 @@ jobs:
       - name: Run packager ${{ matrix.format }} test suites
         run: npm run test:${{ matrix.format }} --workspace=@nwutils/packager
 
+      # MSIX also packages a Windows build, with the Windows SDK's makeappx.
+      - name: Run packager MSIX test suite on Windows
+        if: runner.os == 'Windows'
+        run: npm run test:msix --workspace=@nwutils/packager
+
       - name: Run packager platform independent test suites
         run: npm run test:common --workspace=@nwutils/packager
 
