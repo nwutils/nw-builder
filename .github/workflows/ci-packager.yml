@@ -128,7 +128,8 @@ jobs:
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
             -keyout "$RUNNER_TEMP/codesign.key" -out "$RUNNER_TEMP/codesign.crt" \
             -config "$RUNNER_TEMP/codesign.conf"
-          openssl pkcs12 -export -inkey "$RUNNER_TEMP/codesign.key" \
+          # -legacy (SHA1 MAC, 3DES) so Apple's `security` can read the p12; OpenSSL 3's default MAC fails its import.
+          openssl pkcs12 -export -legacy -macalg sha1 -inkey "$RUNNER_TEMP/codesign.key" \
             -in "$RUNNER_TEMP/codesign.crt" -out "$RUNNER_TEMP/codesign.p12" \
             -passout pass:actions
           security import "$RUNNER_TEMP/codesign.p12" -k "$KEYCHAIN" -P actions -T /usr/bin/codesign
