@@ -1,6 +1,7 @@
 import appImage from "./appImage.js";
 import deb from "./deb.js";
 import rpm from "./rpm.js";
+import msix from "./msix.js";
 import dmg from "./dmg.js";
 import nsis from "./nsis.js";
 import util from "./util.js";
@@ -43,9 +44,7 @@ async function packager({ format, ...options }) {
     case "rpm":
       return rpm(/** @type {any} */ (options));
     case "msix":
-      throw new Error(
-        `options.format ${JSON.stringify(format)} is not implemented yet. Currently only "AppImage", "deb", "rpm", "nsis" and "dmg" are supported.`,
-      );
+      return msix(/** @type {any} */ (options));
     default:
       throw new Error(
         `Expected options.format to be one of "AppImage", "deb", "rpm", "msix", "nsis" or "dmg". Got ${JSON.stringify(format)}.`,
