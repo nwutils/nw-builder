@@ -16,3 +16,6 @@ tests/fixtures/cli/create
 tests/fixtures/packager/out
 tests/fixtures/packager/dist
 __pycache__/
+
+v8.log
+isolate-*.log
