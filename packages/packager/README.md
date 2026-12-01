@@ -469,6 +469,62 @@ restarts it. Adding `app-update.yml` changes the app, so sign it here with
 `signIdentity` rather than before packaging. A signed app only accepts updates
 signed by the same team.
 
+### Signing and notarizing MacOS apps
+
+> [!WARNING]
+> `signMac` and `notarizeMac` are experimental and may change or be removed in
+> a minor release.
+
+`dmg`'s `signIdentity` signs the whole bundle with `codesign --deep`, which is
+enough for a simple app but signs in the wrong order and can't give the nested
+helper apps their own entitlements. `signMac` signs a NW.js app the way Apple
+expects: the framework and helper apps inside `Contents/Frameworks` first, then
+the main app, each with the hardened runtime and the entitlements it needs. Run
+it on a MacOS host before packaging (or, with `dmg`'s `publish` set, sign the
+staged app from `dmg` instead, since `publish` changes the bundle after
+signing):
+
+```js
+import { signMac, notarizeMac } from "@nwutils/packager";
+
+await signMac({
+  appDir: "./out",
+  appName: "Demo",
+  signIdentity: "Developer ID Application: ACME (TEAMID)",
+  entitlements: "./build/entitlements.mac.plist",
+});
+```
+
+A NW.js app runs Chromium, which needs a JIT entitlement under the hardened
+runtime, so the entitlements plist should grant at least:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>com.apple.security.cs.allow-jit</key><true/>
+  <key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/>
+</dict></plist>
+```
+
+Notarization uploads a signed `.dmg`, `.pkg` or `.zip` to Apple, which checks
+it is signed with a Developer ID identity and the hardened runtime, then issues
+a ticket `notarizeMac` staples to it so Gatekeeper accepts the app offline. Pass
+either the App Store Connect API key trio or the Apple ID trio:
+
+```js
+await notarizeMac({
+  file: "./dist/Demo-arm64.dmg",
+  apiKey: "./AuthKey_ABCD1234.p8",
+  apiKeyId: "ABCD1234",
+  apiIssuer: "aaaa-bbbb-cccc-dddd",
+});
+```
+
+`codesign` is part of MacOS; `notarytool` and `stapler` ship with Xcode. A
+notarization credential can't be checked without a paid Apple Developer account,
+so CI only exercises signing, against a self-signed identity.
+
 ### Publishing
 
 Packaging writes the artifact and its update info files locally; `publish`

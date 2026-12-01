@@ -60,4 +60,6 @@ export { desktopExecArg };
 export { default as aptRepo } from "./aptRepo.js";
 export { default as dnfRepo } from "./dnfRepo.js";
 export { default as signWindows } from "./windowsSign.js";
+export { default as signMac } from "./signMac.js";
+export { default as notarizeMac } from "./notarizeMac.js";
 export { default as publish } from "./publish.js";
