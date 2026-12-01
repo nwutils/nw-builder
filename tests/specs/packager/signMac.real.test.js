@@ -85,25 +85,29 @@ describe(
         stdio: "ignore",
       });
 
+      /* `codesign --display` prints to stderr, so read both streams. */
+      const display = (args) => {
+        const result = child_process.spawnSync("codesign", args, {
+          encoding: "utf8",
+        });
+        return `${result.stdout ?? ""}${result.stderr ?? ""}`;
+      };
+
       /* The main executable carries the hardened runtime flag. */
-      const display = child_process.execFileSync(
-        "codesign",
-        [
+      assert.match(
+        display([
           "--display",
           "--verbose=2",
           path.join(bundlePath, "Contents", "MacOS", "Demo"),
-        ],
-        { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+        ]),
+        /runtime/,
       );
-      assert.match(display, /runtime/);
 
       /* The app carries the entitlement it was signed with. */
-      const entitlements = child_process.execFileSync(
-        "codesign",
-        ["--display", "--entitlements", ":-", bundlePath],
-        { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+      assert.match(
+        display(["--display", "--entitlements", ":-", bundlePath]),
+        /com\.apple\.security\.cs\.allow-jit/,
       );
-      assert.match(entitlements, /com\.apple\.security\.cs\.allow-jit/);
     });
   },
 );
