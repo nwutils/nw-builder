@@ -105,7 +105,7 @@ describe(
 
       /* The app carries the entitlement it was signed with. */
       assert.match(
-        display(["--display", "--entitlements", ":-", bundlePath]),
+        display(["--display", "--entitlements", "-", bundlePath]),
         /com\.apple\.security\.cs\.allow-jit/,
       );
     });
@@ -113,8 +113,8 @@ describe(
 );
 
 /**
- * Write a minimal `.app` bundle: an `Info.plist` and a script that stands in
- * for the Mach-O executable, as `codesign` signs either.
+ * Write a minimal `.app` bundle: an `Info.plist` and a real Mach-O executable,
+ * which entitlements embed into (a script's signature can't carry them).
  * @param {string} bundlePath  Path to the `.app` to create.
  * @param {string} name        Executable name, written to `CFBundleExecutable`.
  * @returns {Promise<void>}
@@ -136,9 +136,10 @@ async function writeBundle(bundlePath, name) {
       "",
     ].join("\n"),
   );
-  await fs.promises.writeFile(
+  /* A real Mach-O binary stands in for the NW.js executable so entitlements embed into its signature. */
+  await fs.promises.copyFile(
+    "/usr/bin/true",
     path.join(contents, "MacOS", name),
-    "#!/bin/sh\nexit 0\n",
-    { mode: 0o755 },
   );
+  await fs.promises.chmod(path.join(contents, "MacOS", name), 0o755);
 }
