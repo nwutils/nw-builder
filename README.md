@@ -30,8 +30,6 @@ Done.
 
 #### Stage 2: Trusted releases
 
-- **packager**
-  - [ ] Sign and notarize MacOS apps outside the DMG step: hardened runtime, entitlements, stapling, NW.js' helper apps.
 - **updater**
   - [ ] Verify the update manifest and the downloaded update before installing (the packager signs the manifest with `manifestKey` and the artifact with its own signature; verification is in [`@nwutils/updater`](https://www.npmjs.com/package/@nwutils/updater)).
 

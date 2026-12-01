@@ -102,6 +102,48 @@ jobs:
         if: runner.os == 'Windows'
         run: npm run test:msix --workspace=@nwutils/packager
 
+      # A self-signed identity can't be notarized, but it exercises the real
+      # inside-out codesign, hardened runtime and entitlements on MacOS.
+      - name: Create a self-signed code signing identity on MacOS
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/nwsign.keychain-db"
+          security create-keychain -p actions "$KEYCHAIN"
+          # No auto-lock timeout, so codesign can use the key for the whole job.
+          security set-keychain-settings "$KEYCHAIN"
+          security unlock-keychain -p actions "$KEYCHAIN"
+          cat > "$RUNNER_TEMP/codesign.conf" <<'CONF'
+          [req]
+          distinguished_name = dn
+          x509_extensions = v3
+          prompt = no
+          [dn]
+          CN = NW Builder CI
+          [v3]
+          basicConstraints = critical, CA:false
+          keyUsage = critical, digitalSignature
+          extendedKeyUsage = critical, codeSigning
+          CONF
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+            -keyout "$RUNNER_TEMP/codesign.key" -out "$RUNNER_TEMP/codesign.crt" \
+            -config "$RUNNER_TEMP/codesign.conf"
+          # -legacy (SHA1 MAC, 3DES) so Apple's `security` can read the p12; OpenSSL 3's default MAC fails its import.
+          openssl pkcs12 -export -legacy -macalg sha1 -inkey "$RUNNER_TEMP/codesign.key" \
+            -in "$RUNNER_TEMP/codesign.crt" -out "$RUNNER_TEMP/codesign.p12" \
+            -passout pass:actions
+          security import "$RUNNER_TEMP/codesign.p12" -k "$KEYCHAIN" -P actions -T /usr/bin/codesign
+          # Let codesign use the key without an interactive prompt.
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k actions "$KEYCHAIN"
+          # Put the build keychain on the search list so the identity resolves.
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          echo "CODESIGN_IDENTITY=NW Builder CI" >> "$GITHUB_ENV"
+          echo "CODESIGN_KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+
+      - name: Run packager MacOS signing test suite
+        if: runner.os == 'macOS'
+        run: npm run test:macsign --workspace=@nwutils/packager
+
       - name: Run packager platform independent test suites
         run: npm run test:common --workspace=@nwutils/packager
 
