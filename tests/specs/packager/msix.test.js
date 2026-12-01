@@ -47,7 +47,7 @@ function findMakeappx() {
       continue;
     }
     for (const version of fs.readdirSync(binDir).sort().reverse()) {
-      for (const arch of ["x64", "x86"]) {
+      for (const arch of ["x64", "arm64", "x86"]) {
         const candidate = path.join(binDir, version, arch, "makeappx.exe");
         if (fs.existsSync(candidate)) {
           return candidate;
