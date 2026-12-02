@@ -53,7 +53,7 @@
     "test:common": "node --test --test-concurrency=1 \"../../tests/specs/packager/request.test.js\" \"../../tests/specs/packager/util.test.js\""
   },
   "dependencies": {
-    "tar": "^7.5.23"
+    "tar": "^8.0.5"
   },
   "devEngines": {
     "runtime": {
