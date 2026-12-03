@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.5](https://github.com/nwutils/nw-builder/compare/@nwutils/build-tools-v0.1.4...@nwutils/build-tools-v0.1.5) (2026-12-03)
+
+
+### Chores
+
+* **build-tools:** fix 8333 nw.js patch build ([#1788](https://github.com/nwutils/nw-builder/issues/1788)) ([d9783d8](https://github.com/nwutils/nw-builder/commit/d9783d884f452ae0d8a81d117432728c72b8e9dd)), closes [#1786](https://github.com/nwutils/nw-builder/issues/1786)
+
 ## [0.1.4](https://github.com/nwutils/nw-builder/compare/@nwutils/build-tools-v0.1.3...@nwutils/build-tools-v0.1.4) (2026-12-03)
 
 
