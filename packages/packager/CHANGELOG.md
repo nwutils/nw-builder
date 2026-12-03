@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.11.0](https://github.com/nwutils/nw-builder/compare/@nwutils/packager-v0.10.0...@nwutils/packager-v0.11.0) (2026-12-03)
+
+
+### Features
+
+* **packager:** build MSIX packages ([#1777](https://github.com/nwutils/nw-builder/issues/1777)) ([33472c0](https://github.com/nwutils/nw-builder/commit/33472c06ec7cb07d1723f66f34e94e86823317c7))
+* **packager:** sign and notarize MacOS apps ([#1778](https://github.com/nwutils/nw-builder/issues/1778)) ([f059d1d](https://github.com/nwutils/nw-builder/commit/f059d1d3a841054ab2d1ab9cb4d4061c2613ed1c))
+* **packager:** sign the update manifest ([#1774](https://github.com/nwutils/nw-builder/issues/1774)) ([b6eb476](https://github.com/nwutils/nw-builder/commit/b6eb476adf9c79121f20a5dda709f0e60fb8969e))
+* **packager:** upload releases with publish ([#1776](https://github.com/nwutils/nw-builder/issues/1776)) ([123af95](https://github.com/nwutils/nw-builder/commit/123af95d71ccca8888e7c6c1743f460389d18289))
+
+
+### Chores
+
+* **deps:** bump tar from 7.5.23 to 8.0.5 ([#1783](https://github.com/nwutils/nw-builder/issues/1783)) ([d6d30a0](https://github.com/nwutils/nw-builder/commit/d6d30a0f4e724492a47eb9b4322ab8af7f064359))
+
 ## [0.10.0](https://github.com/nwutils/nw-builder/compare/@nwutils/packager-v0.9.0...@nwutils/packager-v0.10.0) (2026-11-30)
 
 
