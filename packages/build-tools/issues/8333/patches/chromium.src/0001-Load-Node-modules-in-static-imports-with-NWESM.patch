@@ -21,7 +21,7 @@ Refs: nwjs/nw.js#8333
  5 files changed, 297 insertions(+)
 
 diff --git a/third_party/blink/renderer/core/loader/modulescript/module_script_loader.cc b/third_party/blink/renderer/core/loader/modulescript/module_script_loader.cc
-index c5ee1774..bc583053 100644
+index c5ee1774..00b7acab 100644
 --- a/third_party/blink/renderer/core/loader/modulescript/module_script_loader.cc
 +++ b/third_party/blink/renderer/core/loader/modulescript/module_script_loader.cc
 @@ -4,6 +4,8 @@
@@ -123,13 +123,13 @@ index c5ee1774..bc583053 100644
 +  wtf_size_t start = url_string.find(':') + 1;
 +  wtf_size_t query = url_string.find('?', start);
 +  String specifier = DecodeUrlEscapeSequences(
-+      url_string.Substring(start, query == kNotFound ? kNotFound
++      url_string.substr(start, query == kNotFound ? String::npos
 +                                                     : query - start),
 +      DecodeUrlMode::kUtf8OrIsomorphic);
 +  String referrer =
 +      query == kNotFound
 +          ? String()
-+          : DecodeUrlEscapeSequences(url_string.Substring(query + 1),
++          : DecodeUrlEscapeSequences(url_string.substr(query + 1),
 +                                     DecodeUrlMode::kUtf8OrIsomorphic);
 +
 +  v8::TryCatch try_catch(isolate);
