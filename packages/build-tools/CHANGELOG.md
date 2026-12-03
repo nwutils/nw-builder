@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.4](https://github.com/nwutils/nw-builder/compare/@nwutils/build-tools-v0.1.3...@nwutils/build-tools-v0.1.4) (2026-12-03)
+
+
+### Chores
+
+* **build-tools:** fix 8333 Chromium patch build ([#1786](https://github.com/nwutils/nw-builder/issues/1786)) ([6571a11](https://github.com/nwutils/nw-builder/commit/6571a11fecf573ecbf341fd8d4054779f9277993)), closes [#1785](https://github.com/nwutils/nw-builder/issues/1785)
+
 ## [0.1.3](https://github.com/nwutils/nw-builder/compare/@nwutils/build-tools-v0.1.2...@nwutils/build-tools-v0.1.3) (2026-12-03)
 
 
