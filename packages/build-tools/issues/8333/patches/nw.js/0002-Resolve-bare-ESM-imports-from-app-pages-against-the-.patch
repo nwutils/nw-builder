@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 3 Dec 2026 15:04:28 +0000
-Subject: [PATCH 2/2] Resolve bare ESM imports from app pages against the app
+Subject: [PATCH] Resolve bare ESM imports from app pages against the app
  folder
 
 With NWChainImportNode, import('pkg') in the DOM asked Node to resolve
@@ -30,7 +30,7 @@ index 847e099..972513a 100644
      "//extensions/common",
      "//extensions/renderer",
 diff --git a/src/renderer/nw_extensions_renderer_hooks.cc b/src/renderer/nw_extensions_renderer_hooks.cc
-index a8e2ade..e3b94f2 100644
+index a8e2ade..37415b0 100644
 --- a/src/renderer/nw_extensions_renderer_hooks.cc
 +++ b/src/renderer/nw_extensions_renderer_hooks.cc
 @@ -16,6 +16,9 @@
@@ -80,7 +80,7 @@ index a8e2ade..e3b94f2 100644
 +      if (base::EndsWith(root, "/"))
 +        root.pop_back();
 +      // page.path() starts with "/" and is already escaped.
-+      std::string file_url = root + page.path();
++      std::string file_url = root + std::string(page.path());
 +      v8::Local<v8::String> file_referrer;
 +      if (v8::String::NewFromUtf8(isolate, file_url.c_str()).ToLocal(&file_referrer))
 +        referrer = file_referrer;
