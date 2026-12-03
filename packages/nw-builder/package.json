@@ -1,6 +1,6 @@
 {
   "name": "nw-builder",
-  "version": "4.27.0",
+  "version": "4.28.0",
   "description": "Build NW.js desktop applications for MacOS, Windows and Linux.",
   "keywords": [
     "NW.js",
@@ -55,9 +55,9 @@
     "demo:cli": "nwbuild --mode=build --flavor=sdk --glob=false --cacheDir=./node_modules/nw --logLevel=debug --managedManifest=../../tests/fixtures/nw-builder/app/package.json --outDir=../../tests/fixtures/nw-builder/out/linux --app.name=Demo --app.icon=../../tests/fixtures/nw-builder/app/icon.png ../../tests/fixtures/nw-builder/app"
   },
   "dependencies": {
-    "@nwutils/builder": "^0.4.0",
-    "@nwutils/getter": "^0.3.3",
-    "@nwutils/packager": "^0.10.0",
+    "@nwutils/builder": "^0.4.1",
+    "@nwutils/getter": "^0.3.4",
+    "@nwutils/packager": "^0.11.0",
     "@nwutils/runner": "^0.2.8",
     "commander": "^15.0.0",
     "glob": "^14.0.7"

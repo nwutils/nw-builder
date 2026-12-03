@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/nwutils/nw-builder/compare/@nwutils/builder-v0.4.0...@nwutils/builder-v0.4.1) (2026-12-03)
+
+
+### Chores
+
+* **deps:** bump tar from 7.5.23 to 8.0.5 ([#1783](https://github.com/nwutils/nw-builder/issues/1783)) ([d6d30a0](https://github.com/nwutils/nw-builder/commit/d6d30a0f4e724492a47eb9b4322ab8af7f064359))
+
 ## [0.4.0](https://github.com/nwutils/nw-builder/compare/@nwutils/builder-v0.3.1...@nwutils/builder-v0.4.0) (2026-11-30)
 
 

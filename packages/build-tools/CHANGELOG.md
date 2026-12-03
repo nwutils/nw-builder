@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/nwutils/nw-builder/compare/@nwutils/build-tools-v0.1.2...@nwutils/build-tools-v0.1.3) (2026-12-03)
+
+
+### Chores
+
+* **build-tools:** fix Node modules in the DOM with NWESM ([#1785](https://github.com/nwutils/nw-builder/issues/1785)) ([392b690](https://github.com/nwutils/nw-builder/commit/392b690318209cc25f2cc1da783741bf7b681638))
+
 ## [0.1.2](https://github.com/nwutils/nw-builder/compare/@nwutils/build-tools-v0.1.1...@nwutils/build-tools-v0.1.2) (2026-11-30)
 
 

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](http://semver.org/) using [Con
 
 Since `v4.6.0`, we have switched to automated releases and this file does not need to be manually updated.
 
+## [4.28.0](https://github.com/nwutils/nw-builder/compare/nw-builder-v4.27.0...nw-builder-v4.28.0) (2026-12-03)
+
+
+### Features
+
+* **packager:** sign the update manifest ([#1774](https://github.com/nwutils/nw-builder/issues/1774)) ([b6eb476](https://github.com/nwutils/nw-builder/commit/b6eb476adf9c79121f20a5dda709f0e60fb8969e))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @nwutils/builder bumped from ^0.4.0 to ^0.4.1
+    * @nwutils/getter bumped from ^0.3.3 to ^0.3.4
+    * @nwutils/packager bumped from ^0.10.0 to ^0.11.0
+
 ## [4.27.0](https://github.com/nwutils/nw-builder/compare/nw-builder-v4.26.1...nw-builder-v4.27.0) (2026-11-30)
 
 

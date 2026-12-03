@@ -1,6 +1,6 @@
 {
   "name": "@nwutils/cli",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Command line interface for building NW.js applications",
   "keywords": [
     "NW.js",
@@ -48,7 +48,7 @@
     "test": "node --test \"../../tests/specs/cli/*.test.js\""
   },
   "dependencies": {
-    "@nwutils/getter": "^0.3.3",
+    "@nwutils/getter": "^0.3.4",
     "@nwutils/runner": "^0.2.8",
     "commander": "^15.0.0"
   },
