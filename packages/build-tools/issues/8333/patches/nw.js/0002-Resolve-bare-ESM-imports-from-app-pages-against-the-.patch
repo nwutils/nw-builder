@@ -1,5 +1,5 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Claude <noreply@anthropic.com>
+From: Ayushman Chhabra <14110965+ayushmanchhabra@users.noreply.github.com>
 Date: Thu, 3 Dec 2026 15:04:28 +0000
 Subject: [PATCH] Resolve bare ESM imports from app pages against the app
  folder
