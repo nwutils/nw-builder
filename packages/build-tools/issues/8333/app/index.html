@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>issue-8333</title>
+    <script>
+      /* Each case reports here; a case whose module fails to load never does. */
+      window.results = {};
+      window.errors = [];
+      function report(name, value) {
+        window.results[name] = String(value);
+      }
+      window.addEventListener("error", (event) =>
+        window.errors.push(event.message),
+      );
+    </script>
+    <script type="importmap">
+      { "imports": { "mapped": "./mapped.mjs" } }
+    </script>
+  </head>
+  <body>
+    <!-- Static imports of Node modules -->
+    <script type="module">
+      import path from "path";
+      report("static path", path.basename("/a/b.txt"));
+    </script>
+    <script type="module">
+      import { readFileSync } from "node:fs";
+      report("static node:fs", typeof readFileSync);
+    </script>
+    <script type="module">
+      import { hello } from "esm-pkg";
+      report("static esm-pkg", hello);
+    </script>
+    <script type="module">
+      import cjs from "cjs-pkg";
+      report("static cjs-pkg", cjs.hello);
+    </script>
+    <script type="module">
+      import { nested } from "./nested.mjs";
+      report("static from a nested module", nested);
+    </script>
+    <script type="module">
+      import("./missing.mjs").then(
+        () => report("missing package fails", false),
+        (error) =>
+          report(
+            "missing package fails",
+            error.message.includes("no-such-pkg"),
+          ),
+      );
+    </script>
+    <script type="module">
+      import mapped from "mapped";
+      report("import map still wins", mapped);
+    </script>
+
+    <!-- Dynamic imports of Node modules -->
+    <script type="module">
+      const path = await import("path");
+      report("dynamic path", path.basename("/a/b.txt"));
+    </script>
+    <script type="module">
+      const { hello } = await import("esm-pkg");
+      report("dynamic esm-pkg", hello);
+    </script>
+    <script type="module">
+      const cjs = await import("cjs-pkg");
+      report("dynamic cjs-pkg", cjs.default.hello);
+    </script>
+
+    <!-- require() of a package, with no node-main -->
+    <script>
+      try {
+        report("require cjs-pkg", require("cjs-pkg").hello);
+      } catch (error) {
+        report("require cjs-pkg", error.message);
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,444 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 3 Dec 2026 15:07:45 +0000
+Subject: [PATCH] Load Node modules in static imports with NWESM
+
+NWChainImportNode only chains Node's resolver into dynamic import(), so
+static imports of Node modules (import fs from 'fs', 'node:path' or an
+npm package) failed in pages with Node. With NWESM and a chain flag,
+resolve bare specifiers the import map doesn't map, and node: URLs, to
+nw-node:<specifier>?<referrer> URLs in pages with Node. ModuleScriptLoader
+imports those with Node's ESM loader and wraps the namespace in a
+synthetic module with the same exports.
+
+Refs: nwjs/nw.js#8333
+---
+ .../modulescript/module_script_loader.cc      | 131 ++++++++++++++++++
+ .../modulescript/module_script_loader.h       |   9 ++
+ .../core/script/modulator_impl_base.cc        |  58 ++++++++
+ .../value_wrapper_synthetic_module_script.cc  |  85 ++++++++++++
+ .../value_wrapper_synthetic_module_script.h   |  14 ++
+ 5 files changed, 297 insertions(+)
+
+diff --git a/third_party/blink/renderer/core/loader/modulescript/module_script_loader.cc b/third_party/blink/renderer/core/loader/modulescript/module_script_loader.cc
+index c5ee1774..bc583053 100644
+--- a/third_party/blink/renderer/core/loader/modulescript/module_script_loader.cc
++++ b/third_party/blink/renderer/core/loader/modulescript/module_script_loader.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "third_party/blink/renderer/core/loader/modulescript/module_script_loader.h"
+ 
++#include <tuple>
++
+ #include "third_party/blink/public/common/features.h"
+ #include "third_party/blink/renderer/core/dom/dom_implementation.h"
+ #include "third_party/blink/renderer/core/execution_context/execution_context.h"
+@@ -26,9 +28,50 @@
+ #include "third_party/blink/renderer/platform/network/mime/mime_type_registry.h"
+ #include "third_party/blink/renderer/platform/weborigin/security_policy.h"
+ #include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
++#include "third_party/blink/renderer/bindings/core/v8/idl_types.h"
++#include "third_party/blink/renderer/bindings/core/v8/script_function.h"
++#include "third_party/blink/renderer/bindings/core/v8/script_promise.h"
++#include "third_party/blink/renderer/bindings/core/v8/script_value.h"
++#include "third_party/blink/renderer/bindings/core/v8/v8_binding_for_core.h"
++#include "third_party/blink/renderer/platform/bindings/v8_throw_exception.h"
++#include "third_party/blink/renderer/platform/heap/persistent.h"
++#include "third_party/blink/renderer/platform/wtf/functional.h"
++#include "third_party/blink/renderer/platform/wtf/text/strcat.h"
++#include "v8/include/v8.h"
++#include "third_party/node-nw/src/node_webkit.h"
++
++extern HostImportModuleFn g_host_import_module_fn;
+ 
+ namespace blink {
+ 
++namespace {
++
++// NW.js: settles the load of an nw-node: URL when Node's import does.
++class NWNodeImportCallback final
++    : public ThenCallable<IDLAny, NWNodeImportCallback> {
++ public:
++  NWNodeImportCallback(ModuleScriptLoader* loader,
++                       const KURL& url,
++                       bool fulfilled)
++      : loader_(loader), url_(url), fulfilled_(fulfilled) {}
++
++  void React(ScriptState* script_state, ScriptValue value) {
++    loader_->NotifyNodeImportFinished(url_, value.V8Value(), fulfilled_);
++  }
++
++  void Trace(Visitor* visitor) const override {
++    visitor->Trace(loader_);
++    ThenCallable<IDLAny, NWNodeImportCallback>::Trace(visitor);
++  }
++
++ private:
++  Member<ModuleScriptLoader> loader_;
++  const KURL url_;
++  const bool fulfilled_;
++};
++
++}  // namespace
++
+ ModuleScriptLoader::ModuleScriptLoader(Modulator* modulator,
+                                        const ScriptFetchOptions& options,
+                                        ModuleScriptLoaderRegistry* registry,
+@@ -154,6 +197,19 @@ void ModuleScriptLoader::FetchInternal(
+   // <spec step="7">Set moduleMap[(url, moduleType)] to "fetching".</spec>
+   AdvanceState(State::kFetching);
+ 
++  // NW.js: Node modules, see NWNodeImportsEnabled() in modulator_impl_base.cc.
++  // Imported from a task, like a network fetch, not while the module graph
++  // is being walked.
++  if (module_request.Url().ProtocolIs("nw-node")) {
++#if DCHECK_IS_ON()
++    url_ = module_request.Url();
++#endif
++    modulator_->TaskRunner()->PostTask(
++        FROM_HERE, blink::BindOnce(&ModuleScriptLoader::FetchFromNode,
++                                   WrapPersistent(this), module_request.Url()));
++    return;
++  }
++
+   // <spec step="8">Let request be a new request whose url is url, ...</spec>
+   ResourceRequest resource_request(module_request.Url());
+ #if DCHECK_IS_ON()
+@@ -287,6 +343,81 @@ void ModuleScriptLoader::FetchInternal(
+                          module_request.GetModuleImportPhase());
+ }
+ 
++void ModuleScriptLoader::FetchFromNode(const KURL& url) {
++  if (!modulator_->HasValidContext() || !g_host_import_module_fn) {
++    AdvanceState(State::kFinished);
++    return;
++  }
++  ScriptState* script_state = modulator_->GetScriptState();
++  ScriptState::Scope scope(script_state);
++  v8::Isolate* isolate = script_state->GetIsolate();
++  v8::Local<v8::Context> context = script_state->GetContext();
++
++  // nw-node:<specifier>?<referrer>, both escaped.
++  const String& url_string = url.GetString();
++  wtf_size_t start = url_string.find(':') + 1;
++  wtf_size_t query = url_string.find('?', start);
++  String specifier = DecodeUrlEscapeSequences(
++      url_string.Substring(start, query == kNotFound ? kNotFound
++                                                     : query - start),
++      DecodeUrlMode::kUtf8OrIsomorphic);
++  String referrer =
++      query == kNotFound
++          ? String()
++          : DecodeUrlEscapeSequences(url_string.Substring(query + 1),
++                                     DecodeUrlMode::kUtf8OrIsomorphic);
++
++  v8::TryCatch try_catch(isolate);
++  v8::MaybeLocal<v8::Promise> maybe_promise;
++  // No host-defined options or import attributes: Node's default loader.
++  v8::Local<v8::PrimitiveArray> none = v8::PrimitiveArray::New(isolate, 0);
++  g_host_import_module_fn(context, none, V8String(isolate, referrer),
++                          V8String(isolate, specifier),
++                          v8::ModuleImportPhase::kEvaluation,
++                          none.As<v8::FixedArray>(), &maybe_promise);
++  v8::Local<v8::Promise> promise;
++  if (!maybe_promise.ToLocal(&promise)) {
++    NotifyNodeImportFinished(
++        url,
++        try_catch.HasCaught()
++            ? try_catch.Exception()
++            : V8ThrowException::CreateTypeError(
++                  isolate, StrCat({"Node couldn't import \"", specifier,
++                                   "\"."})),
++        /*fulfilled=*/false);
++    return;
++  }
++  std::ignore = ScriptPromise<IDLAny>::FromV8Promise(isolate, promise).Then(
++      script_state,
++      MakeGarbageCollected<NWNodeImportCallback>(this, url,
++                                                 /*fulfilled=*/true),
++      MakeGarbageCollected<NWNodeImportCallback>(this, url,
++                                                 /*fulfilled=*/false));
++}
++
++void ModuleScriptLoader::NotifyNodeImportFinished(const KURL& url,
++                                                  v8::Local<v8::Value> result,
++                                                  bool fulfilled) {
++  if (state_ != State::kFetching) {
++    return;
++  }
++  if (!modulator_->HasValidContext()) {
++    AdvanceState(State::kFinished);
++    return;
++  }
++  ScriptState::Scope scope(modulator_->GetScriptState());
++  if (fulfilled && result->IsObject()) {
++    module_script_ =
++        ValueWrapperSyntheticModuleScript::CreateWithNamespaceExports(
++            result.As<v8::Object>(), modulator_, url, options_);
++  } else {
++    // The importing module fails with Node's error, e.g. a missing package.
++    module_script_ = ValueWrapperSyntheticModuleScript::CreateWithError(
++        modulator_, url, NullUrl(), options_, result);
++  }
++  AdvanceState(State::kFinished);
++}
++
+ // <specdef href="https://html.spec.whatwg.org/C/#fetch-a-single-module-script">
+ void ModuleScriptLoader::NotifyFetchFinishedError(
+     const HeapVector<Member<ConsoleMessage>>& error_messages) {
+diff --git a/third_party/blink/renderer/core/loader/modulescript/module_script_loader.h b/third_party/blink/renderer/core/loader/modulescript/module_script_loader.h
+index 2cb5edac..f761171d 100644
+--- a/third_party/blink/renderer/core/loader/modulescript/module_script_loader.h
++++ b/third_party/blink/renderer/core/loader/modulescript/module_script_loader.h
+@@ -69,6 +69,12 @@ class CORE_EXPORT ModuleScriptLoader final
+       const KURL& source_url,
+       const KURL& base_url);
+ 
++  // NW.js: called when Node's import of an nw-node: URL settles, with the
++  // module namespace or the error (nwjs/nw.js#8333).
++  void NotifyNodeImportFinished(const KURL& url,
++                                v8::Local<v8::Value> result,
++                                bool fulfilled);
++
+   bool IsInitialState() const { return state_ == State::kInitial; }
+   bool HasFinished() const { return state_ == State::kFinished; }
+ 
+@@ -82,6 +88,9 @@ class CORE_EXPORT ModuleScriptLoader final
+                      ModuleGraphLevel,
+                      ModuleScriptCustomFetchType);
+ 
++  // NW.js: loads an nw-node:<specifier>?<referrer> URL with Node's ESM loader.
++  void FetchFromNode(const KURL& url);
++
+   void AdvanceState(
+       State new_state,
+       ModuleImportPhase import_phase = ModuleImportPhase::kEvaluation);
+diff --git a/third_party/blink/renderer/core/script/modulator_impl_base.cc b/third_party/blink/renderer/core/script/modulator_impl_base.cc
+index 57e818d5..a8b3100c 100644
+--- a/third_party/blink/renderer/core/script/modulator_impl_base.cc
++++ b/third_party/blink/renderer/core/script/modulator_impl_base.cc
+@@ -29,9 +29,59 @@
+ #include "third_party/blink/renderer/platform/loader/integrity_report.h"
+ #include "third_party/blink/renderer/platform/loader/subresource_integrity.h"
+ #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
++#include "third_party/blink/renderer/platform/weborigin/kurl.h"
++#include "third_party/blink/renderer/platform/wtf/text/strcat.h"
++#include "v8/include/v8.h"
++#include "third_party/node-nw/src/node_webkit.h"
++
++extern IsNodeInitializedFn g_is_node_initialized_fn;
++extern GetNodeContextFn g_get_node_context_fn;
++extern GetCurrentEnvironmentFn g_get_current_env_fn;
+ 
+ namespace blink {
+ 
++namespace {
++
++// NW.js: with NWESM and NWChainImportNode (or NWChainImportDom), static
++// imports in pages with Node resolve Node modules too (nwjs/nw.js#8333).
++// Bare specifiers the import map doesn't map ("fs", "pkg") and node: URLs
++// become nw-node:<specifier>?<referrer> URLs, which ModuleScriptLoader loads
++// through Node's ESM loader.
++bool NWNodeImportsEnabled(ScriptState* script_state) {
++  if (!base::FeatureList::IsEnabled(features::kNWESM) ||
++      !(base::FeatureList::IsEnabled(features::kNWChainImportNode) ||
++        base::FeatureList::IsEnabled(features::kNWChainImportDom))) {
++    return false;
++  }
++  if (!g_is_node_initialized_fn || !g_is_node_initialized_fn() ||
++      !script_state->ContextIsValid()) {
++    return false;
++  }
++  v8::HandleScope handle_scope(script_state->GetIsolate());
++  v8::Local<v8::Context> context = script_state->GetContext();
++  // A mixed context is a Node context itself.
++  if (g_get_current_env_fn && g_get_current_env_fn(context)) {
++    return true;
++  }
++  // Otherwise NW.js gives pages with Node the Node context's security token
++  // (nw::ContextCreationHook); pages without Node keep their own.
++  if (!g_get_node_context_fn) {
++    return false;
++  }
++  v8::Local<v8::Context> node_context;
++  g_get_node_context_fn(&node_context);
++  return !node_context.IsEmpty() &&
++         context->GetSecurityToken()->StrictEquals(
++             node_context->GetSecurityToken());
++}
++
++KURL NWNodeModuleURL(const String& specifier, const KURL& base_url) {
++  return KURL(StrCat({"nw-node:", EncodeWithUrlEscapeSequences(specifier),
++                      "?", EncodeWithUrlEscapeSequences(base_url.GetString())}));
++}
++
++}  // namespace
++
+ ExecutionContext* ModulatorImplBase::GetExecutionContext() const {
+   return ExecutionContext::From(script_state_);
+ }
+@@ -167,6 +217,10 @@ KURL ModulatorImplBase::ResolveModuleSpecifier(const String& specifier,
+         NOTREACHED();
+ 
+       case ParsedSpecifier::Type::kBare:
++        if (NWNodeImportsEnabled(script_state_.Get())) {
++          result = NWNodeModuleURL(specifier, base_url);
++          break;
++        }
+         // Reject bare specifiers as specced by the pre-ImportMap spec.
+         if (failure_reason) {
+           *failure_reason =
+@@ -177,6 +231,10 @@ KURL ModulatorImplBase::ResolveModuleSpecifier(const String& specifier,
+ 
+       case ParsedSpecifier::Type::kURL:
+         result = parsed_specifier.GetUrl();
++        if (result->ProtocolIs("node") &&
++            NWNodeImportsEnabled(script_state_.Get())) {
++          result = NWNodeModuleURL(specifier, base_url);
++        }
+     }
+   }
+   // Step 13. If result is not null, then:
+diff --git a/third_party/blink/renderer/core/script/value_wrapper_synthetic_module_script.cc b/third_party/blink/renderer/core/script/value_wrapper_synthetic_module_script.cc
+index 3034f22d..02c6036b 100644
+--- a/third_party/blink/renderer/core/script/value_wrapper_synthetic_module_script.cc
++++ b/third_party/blink/renderer/core/script/value_wrapper_synthetic_module_script.cc
+@@ -5,6 +5,7 @@
+ #include "third_party/blink/renderer/core/script/value_wrapper_synthetic_module_script.h"
+ 
+ #include <array>
++#include <span>
+ #include <vector>
+ 
+ #include "third_party/blink/public/common/features.h"
+@@ -157,6 +158,55 @@ ValueWrapperSyntheticModuleScript::CreateWithDefaultExport(
+   return value_wrapper_module_script;
+ }
+ 
++namespace {
++
++// A module namespace's export names are its own string keys.
++v8::MaybeLocal<v8::Array> NamespaceExportNames(
++    v8::Local<v8::Context> context,
++    v8::Local<v8::Object> module_namespace) {
++  return module_namespace->GetOwnPropertyNames(
++      context,
++      static_cast<v8::PropertyFilter>(v8::ONLY_ENUMERABLE | v8::SKIP_SYMBOLS),
++      v8::KeyConversionMode::kConvertToString);
++}
++
++}  // namespace
++
++ValueWrapperSyntheticModuleScript*
++ValueWrapperSyntheticModuleScript::CreateWithNamespaceExports(
++    v8::Local<v8::Object> module_namespace,
++    Modulator* settings_object,
++    const KURL& source_url,
++    const ScriptFetchOptions& fetch_options) {
++  ScriptState* script_state = settings_object->GetScriptState();
++  v8::Isolate* isolate = script_state->GetIsolate();
++  v8::Local<v8::Context> context = script_state->GetContext();
++  v8::TryCatch try_catch(isolate);
++  v8::Local<v8::Array> names;
++  if (!NamespaceExportNames(context, module_namespace).ToLocal(&names)) {
++    return CreateWithError(settings_object, source_url, NullUrl(),
++                           fetch_options, try_catch.Exception());
++  }
++  v8::LocalVector<v8::String> export_names(isolate);
++  for (uint32_t i = 0; i < names->Length(); ++i) {
++    v8::Local<v8::Value> name;
++    if (!names->Get(context, i).ToLocal(&name) || !name->IsString()) {
++      return CreateWithError(settings_object, source_url, NullUrl(),
++                             fetch_options, try_catch.Exception());
++    }
++    export_names.push_back(name.As<v8::String>());
++  }
++  v8::Local<v8::Module> v8_synthetic_module = v8::Module::CreateSyntheticModule(
++      isolate, V8String(isolate, source_url.GetString()),
++      std::span<const v8::Local<v8::String>>(export_names.data(),
++                                             export_names.size()),
++      ValueWrapperSyntheticModuleScript::NamespaceEvaluationSteps,
++      module_namespace);
++  return MakeGarbageCollected<ValueWrapperSyntheticModuleScript>(
++      settings_object, v8_synthetic_module, source_url, NullUrl(),
++      fetch_options, TextPosition::MinimumPosition());
++}
++
+ ValueWrapperSyntheticModuleScript*
+ ValueWrapperSyntheticModuleScript::CreateWithError(
+     Modulator* settings_object,
+@@ -222,4 +272,39 @@ v8::MaybeLocal<v8::Promise> ValueWrapperSyntheticModuleScript::EvaluationSteps(
+   return promise_resolver->GetPromise();
+ }
+ 
++// Copies every export of the Node module namespace that
++// CreateWithNamespaceExports() wrapped.
++v8::MaybeLocal<v8::Promise>
++ValueWrapperSyntheticModuleScript::NamespaceEvaluationSteps(
++    v8::Local<v8::Context> context,
++    v8::Local<v8::Module> module) {
++  v8::Isolate* isolate = v8::Isolate::GetCurrent();
++  ScriptState* script_state = ScriptState::From(isolate, context);
++  V8DoNotRunMicrotasksScope microtasks_scope(script_state);
++  v8::Local<v8::Object> module_namespace =
++      module->GetSyntheticModuleHostDefinedOptions()
++          .As<v8::Value>()
++          .As<v8::Object>();
++  v8::Local<v8::Array> names;
++  if (!NamespaceExportNames(context, module_namespace).ToLocal(&names)) {
++    return v8::MaybeLocal<v8::Promise>();
++  }
++  for (uint32_t i = 0; i < names->Length(); ++i) {
++    v8::Local<v8::Value> name;
++    v8::Local<v8::Value> value;
++    if (!names->Get(context, i).ToLocal(&name) ||
++        !module_namespace->Get(context, name).ToLocal(&value) ||
++        module->SetSyntheticModuleExport(isolate, name.As<v8::String>(), value)
++            .IsNothing()) {
++      return v8::MaybeLocal<v8::Promise>();
++    }
++  }
++  v8::Local<v8::Promise::Resolver> promise_resolver;
++  if (!v8::Promise::Resolver::New(context).ToLocal(&promise_resolver)) {
++    return v8::MaybeLocal<v8::Promise>();
++  }
++  promise_resolver->Resolve(context, v8::Undefined(isolate)).ToChecked();
++  return promise_resolver->GetPromise();
++}
++
+ }  // namespace blink
+diff --git a/third_party/blink/renderer/core/script/value_wrapper_synthetic_module_script.h b/third_party/blink/renderer/core/script/value_wrapper_synthetic_module_script.h
+index d3cce59a..0dba85a4 100644
+--- a/third_party/blink/renderer/core/script/value_wrapper_synthetic_module_script.h
++++ b/third_party/blink/renderer/core/script/value_wrapper_synthetic_module_script.h
+@@ -42,6 +42,15 @@ class CORE_EXPORT ValueWrapperSyntheticModuleScript final
+       const ScriptFetchOptions& fetch_options,
+       const TextPosition& start_position = TextPosition::MinimumPosition());
+ 
++  // NW.js: a module that exports what a Node module namespace exports, for
++  // static imports of Node modules (nwjs/nw.js#8333). Its bindings are copied
++  // when it's evaluated, so they don't follow later changes in the Node module.
++  static ValueWrapperSyntheticModuleScript* CreateWithNamespaceExports(
++      v8::Local<v8::Object> module_namespace,
++      Modulator* settings_object,
++      const KURL& source_url,
++      const ScriptFetchOptions& fetch_options);
++
+   static ValueWrapperSyntheticModuleScript* CreateWithError(
+       Modulator* settings_object,
+       const KURL& source_url,
+@@ -74,6 +83,11 @@ class CORE_EXPORT ValueWrapperSyntheticModuleScript final
+   static v8::MaybeLocal<v8::Promise> EvaluationSteps(
+       v8::Local<v8::Context> context,
+       v8::Local<v8::Module> module);
++
++  // [[EvaluationSteps]] of CreateWithNamespaceExports() modules.
++  static v8::MaybeLocal<v8::Promise> NamespaceEvaluationSteps(
++      v8::Local<v8::Context> context,
++      v8::Local<v8::Module> module);
+ };
+ 
+ }  // namespace blink
+-- 
+2.43.0
+
