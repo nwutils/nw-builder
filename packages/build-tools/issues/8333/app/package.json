@@ -1,0 +1,5 @@
+{
+  "name": "issue-8333",
+  "main": "index.html",
+  "chromium-args": "--enable-features=NWESM,NWChainImportNode"
+}
