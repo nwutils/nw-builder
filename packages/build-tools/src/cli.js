@@ -39,7 +39,8 @@ Commands:
 Options:
   --dir <path>          Work directory, the gclient root (default: ./nwjs)
   --version <v>         NW.js version for setup, or "latest" (default: latest)
-  --arch <arch>         Target CPU (default: x64; only Linux x64 for now)
+  --arch <arch>         Target CPU (default: x64). Builds for the host OS;
+                        Linux and Windows x64 are wired up so far
   --flavor <flavor>     normal | sdk (default: normal)
   --cc-wrapper <cmd>    Compiler cache for gen, e.g. sccache
   --install-deps        setup: install Chromium's system packages (sudo)

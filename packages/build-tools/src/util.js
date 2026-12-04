@@ -7,8 +7,69 @@ import path from "node:path";
  * @typedef {"x64"} Arch
  */
 
+/**
+ * Per-platform build settings, keyed by `process.platform`. Everything that
+ * differs between operating systems lives here, so wiring up another platform
+ * is a matter of adding an entry (and an arch to its `arches`) rather than
+ * special-casing the build steps.
+ *
+ * @typedef {object} PlatformInfo
+ * @property {string} nwOs - The OS token in NW.js' package names ("linux", "win", "osx").
+ * @property {readonly Arch[]} arches - Target CPUs wired up for this platform.
+ * @property {string} python - Python command for the Node.js GYP step.
+ * @property {string | null} depsScript - Chromium's system-dependency installer (run with sudo), relative to src/, or null if the platform has none.
+ * @property {readonly string[]} gypArgs - Extra `gyp_main.py` flags this platform needs.
+ * @property {Record<string, string>} toolsEnv - Extra environment for every depot_tools command.
+ */
+
+/** @type {Record<string, PlatformInfo>} */
+export const PLATFORMS = {
+  linux: {
+    nwOs: "linux",
+    arches: ["x64"],
+    python: "python3",
+    // Chromium ships its system-dependency installer only for Linux.
+    depsScript: "build/install-build-deps.sh",
+    gypArgs: [],
+    toolsEnv: {},
+  },
+  win32: {
+    nwOs: "win",
+    arches: ["x64"],
+    python: "python3",
+    // No install-build-deps on Windows; the runner already has the toolchain.
+    depsScript: null,
+    // GYP needs the Visual Studio year; the windows-2025 runner ships VS 2022.
+    gypArgs: ["-D", "msvs_version=2022"],
+    // Build with the runner's installed VS, not Google's internal toolchain.
+    toolsEnv: { DEPOT_TOOLS_WIN_TOOLCHAIN: "0" },
+  },
+};
+
 /** Platforms and architectures the build is wired up for so far. */
-export const SUPPORTED = /** @type {const} */ ({ linux: ["x64"] });
+export const SUPPORTED = /** @type {Record<string, readonly string[]>} */ (
+  Object.fromEntries(
+    Object.entries(PLATFORMS).map(([platform, info]) => [
+      platform,
+      info.arches,
+    ]),
+  )
+);
+
+/**
+ * The build settings for a platform, or throws if it isn't supported yet.
+ *
+ * @param {string} [platform] - A `process.platform` value; defaults to the current one.
+ * @returns {PlatformInfo} The platform's build settings.
+ */
+export function platformInfo(platform = process.platform) {
+  const info = PLATFORMS[platform];
+  if (!info) {
+    // Reuse the same "not supported yet" error, listing what is.
+    assertSupported(platform, "x64");
+  }
+  return info;
+}
 
 /**
  * Validates an NW.js version, e.g. "0.120.0" or "v0.120.0-beta1", and returns
@@ -91,9 +152,15 @@ export function packageTargets(flavor) {
  * @param {Arch} options.arch - Target CPU.
  * @param {Flavor} options.flavor - "normal" or "sdk" (DevTools and nw:// URLs).
  * @param {string} [options.ccWrapper] - Compiler wrapper, e.g. "sccache".
+ * @param {string} [options.platform] - A `process.platform` value; defaults to the current one.
  * @returns {string} Contents for out/nw/args.gn.
  */
-export function argsGn({ arch, flavor, ccWrapper }) {
+export function argsGn({
+  arch,
+  flavor,
+  ccWrapper,
+  platform = process.platform,
+}) {
   const args = {
     is_debug: false,
     is_component_ffmpeg: true,
@@ -106,11 +173,11 @@ export function argsGn({ arch, flavor, ccWrapper }) {
     use_siso: false,
     // A newer compiler warning shouldn't fail a day-long build.
     treat_warnings_as_errors: false,
-    // sccache can't cache compiles that use Clang header modules, which
-    // Chromium turns on by default on Linux, so turn them off with a cache.
-    ...(ccWrapper
-      ? { cc_wrapper: `"${ccWrapper}"`, use_clang_modules: false }
-      : {}),
+    // Use the compiler cache when one is given.
+    ...(ccWrapper ? { cc_wrapper: `"${ccWrapper}"` } : {}),
+    // Clang header modules are a Linux-only default that sccache can't cache,
+    // so turn them off there; the arg isn't used on other platforms.
+    ...(ccWrapper && platform === "linux" ? { use_clang_modules: false } : {}),
   };
   return Object.entries(args)
     .map(([key, value]) => `${key} = ${value}`)
@@ -176,12 +243,14 @@ export function stepsLeft(output) {
  * @returns {void}
  */
 export function assertSupported(platform, arch) {
-  const arches = /** @type {Record<string, readonly string[]>} */ (SUPPORTED)[
-    platform
-  ];
+  const arches = SUPPORTED[platform];
   if (!arches?.includes(arch)) {
+    // List every wired-up platform/arch so the message stays in step with PLATFORMS.
+    const supported = Object.entries(SUPPORTED)
+      .flatMap(([p, as]) => as.map((a) => `${p} ${a}`))
+      .join(", ");
     throw new Error(
-      `Building NW.js for ${platform} ${arch} is not supported yet (supported: Linux x64).`,
+      `Building NW.js for ${platform} ${arch} is not supported yet (supported: ${supported}).`,
     );
   }
 }
@@ -215,17 +284,28 @@ export function run(command, args, { cwd, env, stopAt, graceMs = 60_000 }) {
       return;
     }
     console.log(`$ ${command} ${args.join(" ")}`);
-    const group = process.platform !== "win32";
+    // Windows has no POSIX process groups, and depot_tools' gclient/gn/ninja
+    // are .bat wrappers that Node can only launch through a shell.
+    const windows = process.platform === "win32";
+    const group = !windows;
     const child = child_process.spawn(command, args, {
       cwd,
       env,
       stdio: "inherit",
       detached: group,
+      shell: windows,
     });
     /** @param {NodeJS.Signals} signal */
     const signalAll = (signal) => {
       try {
-        if (group && child.pid !== undefined) {
+        if (windows && child.pid !== undefined) {
+          // No process groups on Windows: kill the whole tree with taskkill.
+          child_process.spawn(
+            "taskkill",
+            ["/pid", String(child.pid), "/t", "/f"],
+            { stdio: "ignore" },
+          );
+        } else if (group && child.pid !== undefined) {
           process.kill(-child.pid, signal);
         } else {
           child.kill(signal);
@@ -300,6 +380,8 @@ export function capture(command, args, { cwd, env }) {
     env,
     encoding: "utf8",
     maxBuffer: 1 << 30,
+    // depot_tools' ninja/gn are .bat wrappers, which need a shell on Windows.
+    shell: process.platform === "win32",
   });
 }
 

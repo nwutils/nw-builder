@@ -73,7 +73,7 @@ describe("build-tools util", () => {
   });
 
   it("writes GN args for each flavor", () => {
-    const normal = argsGn({ arch: "x64", flavor: "normal" });
+    const normal = argsGn({ arch: "x64", flavor: "normal", platform: "linux" });
     assert.match(normal, /^is_debug = false$/m);
     assert.match(normal, /^is_component_ffmpeg = true$/m);
     assert.match(normal, /^target_cpu = "x64"$/m);
@@ -82,10 +82,24 @@ describe("build-tools util", () => {
     assert.match(normal, /^treat_warnings_as_errors = false$/m);
     assert.doesNotMatch(normal, /cc_wrapper/);
     assert.doesNotMatch(normal, /use_clang_modules/);
-    const sdk = argsGn({ arch: "x64", flavor: "sdk", ccWrapper: "sccache" });
+    const sdk = argsGn({
+      arch: "x64",
+      flavor: "sdk",
+      ccWrapper: "sccache",
+      platform: "linux",
+    });
     assert.match(sdk, /^nwjs_sdk = true$/m);
     assert.match(sdk, /^cc_wrapper = "sccache"$/m);
     assert.match(sdk, /^use_clang_modules = false$/m);
+    // Windows uses the compiler cache but not Linux's clang header modules.
+    const win = argsGn({
+      arch: "x64",
+      flavor: "sdk",
+      ccWrapper: "sccache",
+      platform: "win32",
+    });
+    assert.match(win, /^cc_wrapper = "sccache"$/m);
+    assert.doesNotMatch(win, /use_clang_modules/);
   });
 
   it("matches the Node.js GYP defines to the flavor", () => {
@@ -121,13 +135,15 @@ describe("build-tools util", () => {
     assert.equal(remainingMs(1_000, 4_000), 0);
   });
 
-  it("only allows Linux x64 for now", () => {
+  it("allows the wired-up platforms and rejects the rest", () => {
     assert.doesNotThrow(() => assertSupported("linux", "x64"));
+    assert.doesNotThrow(() => assertSupported("win32", "x64"));
     assert.throws(
       () => assertSupported("darwin", "arm64"),
       /not supported yet/,
     );
     assert.throws(() => assertSupported("linux", "arm64"), /not supported yet/);
+    assert.throws(() => assertSupported("win32", "arm64"), /not supported yet/);
   });
 
   it(

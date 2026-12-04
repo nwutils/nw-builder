@@ -14,6 +14,7 @@ import {
   listPatches,
   packageTargets,
   parseVersion,
+  platformInfo,
   run,
   selectSdkAsset,
   stepsLeft,
@@ -82,6 +83,8 @@ function toolsEnv(dir) {
     ...process.env,
     PATH: `${path.join(dir, "depot_tools")}${path.delimiter}${process.env.PATH}`,
     DEPOT_TOOLS_METRICS: "0",
+    // Per-platform depot_tools settings, e.g. DEPOT_TOOLS_WIN_TOOLCHAIN=0 on Windows.
+    ...platformInfo().toolsEnv,
   };
 }
 
@@ -102,6 +105,7 @@ export async function setup({
   issues = DEFAULT_ISSUES,
 }) {
   assertSupported(process.platform, "x64");
+  const info = platformInfo();
   const nwVersion = await resolveVersion(version);
   const tag = `nw-v${nwVersion}`;
   const env = toolsEnv(dir);
@@ -164,11 +168,12 @@ export async function setup({
     ["sync", "--no-history", "--nohooks", "--force", "--reset", "--jobs=8"],
     { cwd: dir, env },
   );
-  if (installDeps) {
+  // Chromium's dependency installer exists only on Linux; skip it elsewhere.
+  if (installDeps && info.depsScript) {
     await run(
       "sudo",
       [
-        path.join(dir, "src", "build", "install-build-deps.sh"),
+        path.join(dir, "src", ...info.depsScript.split("/")),
         "--no-prompt",
         "--no-chromeos-fonts",
       ],
@@ -227,22 +232,25 @@ export function applyPatches(dir, issuesDir) {
  */
 export async function gen({ dir, arch = "x64", flavor = "normal", ccWrapper }) {
   assertSupported(process.platform, arch);
+  const info = platformInfo();
   const src = path.join(dir, "src");
   const env = toolsEnv(dir);
 
   fs.mkdirSync(path.join(src, "out", "nw"), { recursive: true });
   fs.writeFileSync(
     path.join(src, "out", "nw", "args.gn"),
-    argsGn({ arch, flavor, ccWrapper }),
+    argsGn({ arch, flavor, ccWrapper, platform: process.platform }),
   );
   await run("gn", ["gen", "out/nw"], { cwd: src, env });
 
   await run(
-    "python3",
+    info.python,
     [
       "third_party/node-nw/tools/gyp/gyp_main.py",
       "-I",
       "third_party/node-nw/common.gypi",
+      // Platform extras, e.g. -D msvs_version=2022 on Windows.
+      ...info.gypArgs,
       "-D",
       `build_type=Release_${arch}`,
       "third_party/node-nw/node.gyp",
