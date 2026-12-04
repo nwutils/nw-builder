@@ -39,8 +39,8 @@ Commands:
 Options:
   --dir <path>          Work directory, the gclient root (default: ./nwjs)
   --version <v>         NW.js version for setup, or "latest" (default: latest)
-  --arch <arch>         Target CPU (default: x64). Builds for the host OS;
-                        Linux and Windows x64 are wired up so far
+  --arch <arch>         Target CPU: x64 or arm64 (default: x64). Builds for the
+                        host OS; Linux/Windows x64 and macOS x64/arm64 so far
   --flavor <flavor>     normal | sdk (default: normal)
   --cc-wrapper <cmd>    Compiler cache for gen, e.g. sccache
   --install-deps        setup: install Chromium's system packages (sudo)
@@ -101,8 +101,8 @@ if (values.flavor !== "normal" && values.flavor !== "sdk") {
   console.error(`--flavor must be normal or sdk, not ${values.flavor}`);
   process.exit(1);
 }
-if (values.arch !== "x64") {
-  console.error(`--arch ${values.arch} is not supported yet (only x64)`);
+if (values.arch !== "x64" && values.arch !== "arm64") {
+  console.error(`--arch ${values.arch} is not supported (expected x64 or arm64)`);
   process.exit(1);
 }
 
