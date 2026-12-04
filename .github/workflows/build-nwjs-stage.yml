@@ -67,6 +67,12 @@ jobs:
             echo "WORK_DIR=$RUNNER_TEMP/nwjs" >> "$GITHUB_ENV"
           fi
 
+      - name: Read the target arch from the platform
+        # The platform input is "<os>-<arch>", e.g. osx-arm64; take the arch.
+        run: echo "ARCH=${PLATFORM##*-}" >> "$GITHUB_ENV"
+        env:
+          PLATFORM: ${{ inputs.platform }}
+
       - name: Free disk space
         # Chromium's checkout and build need ~100 GB. Remove preinstalled
         # toolchains we don't use.
@@ -98,7 +104,7 @@ jobs:
       - name: Generate build files
         run: >
           node packages/build-tools/src/cli.js gen
-          --dir "$WORK_DIR" --flavor "${{ inputs.flavor }}" --cc-wrapper sccache
+          --dir "$WORK_DIR" --arch "$ARCH" --flavor "${{ inputs.flavor }}" --cc-wrapper sccache
 
       - name: Build until the deadline
         id: build
@@ -119,7 +125,7 @@ jobs:
         if: steps.build.outputs.done == 'true'
         run: >
           node packages/build-tools/src/cli.js dist
-          --dir "$WORK_DIR" --flavor "${{ inputs.flavor }}"
+          --dir "$WORK_DIR" --arch "$ARCH" --flavor "${{ inputs.flavor }}"
 
       - name: Upload packages
         if: steps.build.outputs.done == 'true'

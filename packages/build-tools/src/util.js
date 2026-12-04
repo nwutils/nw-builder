@@ -4,7 +4,7 @@ import path from "node:path";
 
 /**
  * @typedef {"normal" | "sdk"} Flavor
- * @typedef {"x64"} Arch
+ * @typedef {"x64" | "arm64"} Arch
  */
 
 /**
@@ -43,6 +43,16 @@ export const PLATFORMS = {
     gypArgs: ["-D", "msvs_version=2022"],
     // Build with the runner's installed VS, not Google's internal toolchain.
     toolsEnv: { DEPOT_TOOLS_WIN_TOOLCHAIN: "0" },
+  },
+  darwin: {
+    nwOs: "osx",
+    // Intel (macos-15-intel) and Apple Silicon (macos-15) runners.
+    arches: ["x64", "arm64"],
+    python: "python3",
+    // macOS builds with Xcode, which the runner has; no install script.
+    depsScript: null,
+    gypArgs: [],
+    toolsEnv: {},
   },
 };
 

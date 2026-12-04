@@ -100,6 +100,9 @@ describe("build-tools util", () => {
     });
     assert.match(win, /^cc_wrapper = "sccache"$/m);
     assert.doesNotMatch(win, /use_clang_modules/);
+    // arm64 (e.g. an Apple Silicon build) is a valid target CPU.
+    const arm = argsGn({ arch: "arm64", flavor: "sdk", platform: "darwin" });
+    assert.match(arm, /^target_cpu = "arm64"$/m);
   });
 
   it("matches the Node.js GYP defines to the flavor", () => {
@@ -114,6 +117,15 @@ describe("build-tools util", () => {
     assert.match(
       gypDefines({ arch: "x64", flavor: "sdk" }),
       /(^| )building_nw=1( |$)/,
+    );
+    // arm64 flows through to both target_arch and host_arch.
+    assert.match(
+      gypDefines({ arch: "arm64", flavor: "sdk" }),
+      /(^| )target_arch=arm64( |$)/,
+    );
+    assert.match(
+      gypDefines({ arch: "arm64", flavor: "sdk" }),
+      /(^| )host_arch=arm64( |$)/,
     );
   });
 
@@ -138,12 +150,12 @@ describe("build-tools util", () => {
   it("allows the wired-up platforms and rejects the rest", () => {
     assert.doesNotThrow(() => assertSupported("linux", "x64"));
     assert.doesNotThrow(() => assertSupported("win32", "x64"));
-    assert.throws(
-      () => assertSupported("darwin", "arm64"),
-      /not supported yet/,
-    );
+    assert.doesNotThrow(() => assertSupported("darwin", "x64"));
+    assert.doesNotThrow(() => assertSupported("darwin", "arm64"));
+    // arm64 isn't wired up for Linux or Windows yet, only macOS.
     assert.throws(() => assertSupported("linux", "arm64"), /not supported yet/);
     assert.throws(() => assertSupported("win32", "arm64"), /not supported yet/);
+    assert.throws(() => assertSupported("sunos", "x64"), /not supported yet/);
   });
 
   it(
