@@ -121,11 +121,10 @@ Needs about 100 GB of disk, Python 3 and git.
 
 [Build NW.js](../../.github/workflows/build-nwjs.yml) runs when a build-tools
 release is created, i.e. when its release-please pull request is merged. It
-builds each platform (Linux and Windows x64 so far) on GitHub's free runners,
-one platform at a time so a later one only starts once the one before it is
-done. A full build takes longer than GitHub's 6-hour job limit, so each
-platform builds in up to 12 stages, which can take days. Compiled files are
-cached (with
+builds each platform (Linux and Windows x64 so far) in parallel on GitHub's
+free runners. A full build takes longer than GitHub's 6-hour job limit, so
+each platform builds in up to 12 stages, which can take days. Compiled files
+are cached (with
 [sccache](https://github.com/mozilla/sccache)), so each stage carries on from
 the last. The finished build replaces the `build-tools` release, then
 [Test NW.js](../../.github/workflows/test-nwjs.yml) runs the issue tests

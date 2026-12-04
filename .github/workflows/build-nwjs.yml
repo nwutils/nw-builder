@@ -48,11 +48,9 @@ jobs:
     strategy:
       # One platform failing shouldn't stop the others' builds.
       fail-fast: false
-      # One platform at a time, in listed order: a build runs for days on a
-      # free runner, so Windows only starts once Linux is done. Add a platform
-      # here (e.g. osx-arm64) once build-tools supports it.
-      max-parallel: 1
       matrix:
+        # Platforms build in parallel, each on its own runner. Add one here
+        # (e.g. osx-arm64) once build-tools supports it.
         platform: [linux-x64, win-x64]
     uses: ./.github/workflows/build-nwjs-platform.yml
     with:
