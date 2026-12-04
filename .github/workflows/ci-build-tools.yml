@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   test:
-    # Building NW.js is only wired up for Linux x64 so far.
+    # The unit tests are host-independent; run them on Linux.
     runs-on: ubuntu-24.04
     name: Ubuntu 24.04 Intel
     if: github.repository_owner == 'nwutils'
