@@ -102,7 +102,9 @@ if (values.flavor !== "normal" && values.flavor !== "sdk") {
   process.exit(1);
 }
 if (values.arch !== "x64" && values.arch !== "arm64") {
-  console.error(`--arch ${values.arch} is not supported (expected x64 or arm64)`);
+  console.error(
+    `--arch ${values.arch} is not supported (expected x64 or arm64)`,
+  );
   process.exit(1);
 }
 
