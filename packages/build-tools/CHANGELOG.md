@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/nwutils/nw-builder/compare/@nwutils/build-tools-v0.1.5...@nwutils/build-tools-v0.2.0) (2026-12-04)
+
+
+### Features
+
+* **build-tools:** build NW.js for Windows x64 ([#1792](https://github.com/nwutils/nw-builder/issues/1792)) ([125a41a](https://github.com/nwutils/nw-builder/commit/125a41a131f44244629bce806e3c313b66873b7e))
+
+
+### Chores
+
+* **build-tools:** set the 8333 patches' author ([#1790](https://github.com/nwutils/nw-builder/issues/1790)) ([99d447d](https://github.com/nwutils/nw-builder/commit/99d447d3c10c918fc86a228abbf077a7b580bf3e))
+
 ## [0.1.5](https://github.com/nwutils/nw-builder/compare/@nwutils/build-tools-v0.1.4...@nwutils/build-tools-v0.1.5) (2026-12-03)
 
 
