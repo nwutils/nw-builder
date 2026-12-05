@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/nwutils/nw-builder/compare/@nwutils/build-tools-v0.2.0...@nwutils/build-tools-v0.3.0) (2026-12-04)
+
+
+### Features
+
+* **build-tools:** add macOS build and run platforms in parallel ([#1793](https://github.com/nwutils/nw-builder/issues/1793)) ([900c1aa](https://github.com/nwutils/nw-builder/commit/900c1aa17f4bd9b6ec4f47df29cd8eca536773ea))
+
 ## [0.2.0](https://github.com/nwutils/nw-builder/compare/@nwutils/build-tools-v0.1.5...@nwutils/build-tools-v0.2.0) (2026-12-04)
 
 
