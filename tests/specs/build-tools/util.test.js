@@ -148,14 +148,16 @@ describe("build-tools util", () => {
   });
 
   it("allows the wired-up platforms and rejects the rest", () => {
+    // Linux, Windows and macOS build for both x64 and arm64.
     assert.doesNotThrow(() => assertSupported("linux", "x64"));
+    assert.doesNotThrow(() => assertSupported("linux", "arm64"));
     assert.doesNotThrow(() => assertSupported("win32", "x64"));
+    assert.doesNotThrow(() => assertSupported("win32", "arm64"));
     assert.doesNotThrow(() => assertSupported("darwin", "x64"));
     assert.doesNotThrow(() => assertSupported("darwin", "arm64"));
-    // arm64 isn't wired up for Linux or Windows yet, only macOS.
-    assert.throws(() => assertSupported("linux", "arm64"), /not supported yet/);
-    assert.throws(() => assertSupported("win32", "arm64"), /not supported yet/);
+    // An unknown platform or CPU is still rejected.
     assert.throws(() => assertSupported("sunos", "x64"), /not supported yet/);
+    assert.throws(() => assertSupported("linux", "ppc64"), /not supported yet/);
   });
 
   it(
