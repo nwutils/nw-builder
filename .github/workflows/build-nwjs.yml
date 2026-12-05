@@ -1,25 +1,43 @@
 name: Build NW.js
 
-# Compiles NW.js from source with the patches of every issue merged into
-# packages/build-tools/issues, for each platform below, publishes the packages
-# as the "build-tools" release (replacing the previous one, marked latest),
-# then runs every issue's test against it.
-#
-# cd.yml calls it when a @nwutils/build-tools release is created, i.e. when
-# its release-please pull request is merged. Each platform builds as a chain of
-# stages (build-nwjs-platform.yml), so a build can take days.
+# Compiles NW.js from source with the patches of every issue in
+# packages/build-tools/issues, for one target chosen in the GitHub UI, and
+# uploads the package to the "build-tools" release (adding or replacing just
+# that target, leaving the other platforms' packages in place). Run it once
+# per target to build up every platform. The build is a chain of stages
+# (build-nwjs-platform.yml), so it can take days.
 
 on:
-  workflow_call:
+  workflow_dispatch:
     inputs:
+      platform:
+        description: Target to build
+        type: choice
+        default: linux-x64
+        options:
+          - linux-x64
+          - linux-arm64
+          - osx-x64
+          - osx-arm64
+          - win-x64
+          - win-arm64
       version:
         description: NW.js version, e.g. 0.120.0, or latest
         type: string
         default: latest
       flavor:
         description: Build flavor (issue tests need the SDK's chromedriver)
-        type: string
+        type: choice
         default: sdk
+        options:
+          - sdk
+          - normal
+
+# One build per target at a time; a newer one waits instead of cancelling it.
+# Different targets can build at once, and each uploads only its own package.
+concurrency:
+  group: build-nwjs-${{ inputs.platform }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -45,18 +63,11 @@ jobs:
   build:
     name: Build
     needs: version
-    strategy:
-      # One platform failing shouldn't stop the others' builds.
-      fail-fast: false
-      matrix:
-        # Platforms build in parallel, each on its own runner. Add one here
-        # once build-tools supports it.
-        platform: [linux-x64, win-x64, osx-x64, osx-arm64]
     uses: ./.github/workflows/build-nwjs-platform.yml
     with:
       version: ${{ needs.version.outputs.version }}
       flavor: ${{ inputs.flavor }}
-      platform: ${{ matrix.platform }}
+      platform: ${{ inputs.platform }}
 
   release:
     name: Release
@@ -69,16 +80,16 @@ jobs:
       TAG: build-tools
       VERSION: ${{ needs.version.outputs.version }}
       FLAVOR: ${{ inputs.flavor }}
+      PLATFORM: ${{ inputs.platform }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
 
-      - name: Download packages
+      - name: Download this target's package
         uses: actions/download-artifact@v8
         with:
-          pattern: nwjs-v${{ env.VERSION }}-*-${{ env.FLAVOR }}
+          name: nwjs-v${{ env.VERSION }}-${{ env.PLATFORM }}-${{ env.FLAVOR }}
           path: dist
-          merge-multiple: true
 
       - name: Write release notes
         run: |
@@ -91,18 +102,16 @@ jobs:
           } > notes.md
           cat notes.md
 
-      - name: Replace the release
-        # One release at a time: delete the previous one and its tag, then
-        # publish this build as the latest release.
+      - name: Add this target to the release
+        # The release holds every platform's package. Create it the first time,
+        # then upload this target's files, replacing only its own (--clobber)
+        # and leaving the other platforms' packages untouched.
         run: |
-          gh release delete "$TAG" --cleanup-tag --yes || true
-          gh release create "$TAG" dist/* \
-            --target "$GITHUB_SHA" \
-            --title "NW.js v$VERSION ($FLAVOR) — build-tools" \
-            --notes-file notes.md \
-            --latest
-
-  test:
-    name: Test issues
-    needs: release
-    uses: ./.github/workflows/test-nwjs.yml
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --target "$GITHUB_SHA" \
+              --title "NW.js v$VERSION ($FLAVOR) — build-tools" \
+              --notes-file notes.md \
+              --latest
+          fi
+          gh release upload "$TAG" dist/* --clobber

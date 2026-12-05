@@ -26,7 +26,8 @@ import path from "node:path";
 export const PLATFORMS = {
   linux: {
     nwOs: "linux",
-    arches: ["x64"],
+    // x64 (ubuntu-24.04) and arm64 (ubuntu-24.04-arm) runners.
+    arches: ["x64", "arm64"],
     python: "python3",
     // Chromium ships its system-dependency installer only for Linux.
     depsScript: "build/install-build-deps.sh",
@@ -35,7 +36,8 @@ export const PLATFORMS = {
   },
   win32: {
     nwOs: "win",
-    arches: ["x64"],
+    // x64 (windows-2025) and arm64 (windows-11-arm) runners.
+    arches: ["x64", "arm64"],
     python: "python3",
     // No install-build-deps on Windows; the runner already has the toolchain.
     depsScript: null,

@@ -1,17 +1,17 @@
 # @nwutils/build-tools
 
 Builds NW.js from source with our fixes for NW.js issues, and tests them.
-Private package. Builds Linux x64, Windows x64 and macOS x64/arm64
-(experimental); the issue tests run against the Linux x64 SDK.
+Private package. Builds Linux, Windows and macOS (x64 and arm64, experimental);
+the issue tests run against the Linux x64 SDK.
 
 ## How it works
 
 1. Each fix lives in [`issues/<issue>/`](issues): a patch and a test.
-2. Merging build-tools' release-please pull request runs
-   [Build NW.js](../../.github/workflows/build-nwjs.yml). It builds NW.js with
-   every merged patch, publishes it as the `build-tools` release, and runs
-   every test against it.
-3. Fixes that work are sent upstream to NW.js.
+2. Running [Build NW.js](../../.github/workflows/build-nwjs.yml) from the
+   GitHub UI builds NW.js for the chosen target with every merged patch and
+   uploads it to the `build-tools` release.
+3. The issue tests run against that release (Linux x64).
+4. Fixes that work are sent upstream to NW.js.
 
 ## Fix an issue
 
@@ -119,13 +119,13 @@ Needs about 100 GB of disk, Python 3 and git.
 
 ## CI
 
-[Build NW.js](../../.github/workflows/build-nwjs.yml) runs when a build-tools
-release is created, i.e. when its release-please pull request is merged. It
-builds each platform (Linux x64, Windows x64 and macOS x64/arm64 so far) in
-parallel on GitHub's free runners. A full build takes longer than GitHub's
-6-hour job limit, so each platform builds in up to 12 stages, which can take
-days. Compiled files are cached (with
+[Build NW.js](../../.github/workflows/build-nwjs.yml) is run by hand from the
+GitHub UI, once per target: pick a platform/arch (Linux, Windows or macOS;
+x64 or arm64), an NW.js version and a flavor. A full build takes longer than
+GitHub's 6-hour job limit, so it runs as a chain of up to 12 stages, which can
+take days. Compiled files are cached (with
 [sccache](https://github.com/mozilla/sccache)), so each stage carries on from
-the last. The finished build replaces the `build-tools` release, then
-[Test NW.js](../../.github/workflows/test-nwjs.yml) runs the issue tests
-against it. You can also run Test NW.js on its own.
+the last. The finished package is uploaded to the `build-tools` release,
+adding or replacing just that target and leaving the other platforms' packages
+in place. [Test NW.js](../../.github/workflows/test-nwjs.yml) runs the issue
+tests against that release, and is run on its own.
