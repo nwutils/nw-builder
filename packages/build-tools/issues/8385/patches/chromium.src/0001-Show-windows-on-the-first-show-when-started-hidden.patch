@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Ayushman Chhabra <14110965+ayushmanchhabra@users.noreply.github.com>
+Date: Sun, 6 Dec 2026 11:49:30 +0000
+Subject: [PATCH] Show windows on the first show() when started hidden
+
+The first ShowWindow call in a process uses the show state from
+STARTUPINFO instead of the one passed. When a launcher starts NW.js
+hidden (SW_HIDE), the first show() of a window created hidden leaves it
+without WS_VISIBLE, and only a second show() makes it appear. Windows
+used to start with the default show state, which read STARTUPINFO and
+called ShowWindow again for SW_HIDE; they now start in the normal state,
+which skips that. Call ShowWindow again if the window is still hidden.
+
+Refs: nwjs/nw.js#8385
+---
+ ui/views/win/hwnd_message_handler.cc | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_handler.cc
+index c0a648c8..66597fc9 100644
+--- a/ui/views/win/hwnd_message_handler.cc
++++ b/ui/views/win/hwnd_message_handler.cc
+@@ -844,6 +844,10 @@ void HWNDMessageHandler::Show(ui::mojom::WindowShowState show_state,
+     if (native_show_state == SW_HIDE) {
+       native_show_state = SW_SHOWNORMAL;
+       ::ShowWindow(hwnd(), native_show_state);
++    } else if (!::IsWindowVisible(hwnd())) {
++      // The first ShowWindow call in a process uses the STARTUPINFO show state
++      // instead of the one passed, so a process started hidden stays hidden.
++      ::ShowWindow(hwnd(), native_show_state);
+     }
+   }
+ 
+-- 
+2.43.0
+
