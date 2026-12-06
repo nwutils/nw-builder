@@ -1,0 +1,13 @@
+{
+  "name": "issue-8386",
+  "main": "index.html",
+  "chromium-args": "--disable-features=UiaProvider --disable-gpu-compositing --force-cpu-draw",
+  "window": {
+    "transparent": true,
+    "frame": false,
+    "always_on_top": true,
+    "show_in_taskbar": false,
+    "width": 400,
+    "height": 300
+  }
+}
