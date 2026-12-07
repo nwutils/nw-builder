@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.1](https://github.com/nwutils/nw-builder/compare/@nwutils/build-tools-v0.3.0...@nwutils/build-tools-v0.3.1) (2026-12-06)
+
+
+### Chores
+
+* **build-tools:** restore the UiaProvider kill-switch on Windows ([#1796](https://github.com/nwutils/nw-builder/issues/1796)) ([fcd0f49](https://github.com/nwutils/nw-builder/commit/fcd0f498e031a642bebbb60b44b9705be36437f2))
+* **build-tools:** show hidden windows on the first show() on Windows ([#1798](https://github.com/nwutils/nw-builder/issues/1798)) ([d91142c](https://github.com/nwutils/nw-builder/commit/d91142c2aa3f1d48560183d8ba1e2ee8cb5d43c5))
+
 ## [0.3.0](https://github.com/nwutils/nw-builder/compare/@nwutils/build-tools-v0.2.0...@nwutils/build-tools-v0.3.0) (2026-12-04)
 
 
