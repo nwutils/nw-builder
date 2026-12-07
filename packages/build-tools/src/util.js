@@ -194,9 +194,11 @@ export function argsGn({
     treat_warnings_as_errors: false,
     // Use the compiler cache when one is given.
     ...(ccWrapper ? { cc_wrapper: `"${ccWrapper}"` } : {}),
-    // Clang header modules are a Linux-only default that sccache can't cache,
-    // so turn them off there; the arg isn't used on other platforms.
-    ...(ccWrapper && platform === "linux" ? { use_clang_modules: false } : {}),
+    // Clang header modules are on by default on Linux, macOS and Windows.
+    // Turn them off with a compiler cache, which can't cache them, and always
+    // on Windows, where the shared system module is built with dllexport
+    // inline methods that V8's code generators turn off, so they can't use it.
+    ...(ccWrapper || platform === "win32" ? { use_clang_modules: false } : {}),
   };
   return Object.entries(args)
     .map(([key, value]) => `${key} = ${value}`)

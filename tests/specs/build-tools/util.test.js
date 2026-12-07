@@ -108,18 +108,21 @@ describe("build-tools util", () => {
     assert.match(sdk, /^nwjs_sdk = true$/m);
     assert.match(sdk, /^cc_wrapper = "sccache"$/m);
     assert.match(sdk, /^use_clang_modules = false$/m);
-    // Windows uses the compiler cache but not Linux's clang header modules.
-    const win = argsGn({
-      arch: "x64",
+    // Clang header modules are off with a compiler cache on every platform.
+    const mac = argsGn({
+      arch: "arm64",
       flavor: "sdk",
       ccWrapper: "sccache",
-      platform: "win32",
+      platform: "darwin",
     });
-    assert.match(win, /^cc_wrapper = "sccache"$/m);
-    assert.doesNotMatch(win, /use_clang_modules/);
-    // arm64 (e.g. an Apple Silicon build) is a valid target CPU.
+    assert.match(mac, /^use_clang_modules = false$/m);
+    // On Windows, the system module can't be shared with V8's generators.
+    const win = argsGn({ arch: "x64", flavor: "sdk", platform: "win32" });
+    assert.match(win, /^use_clang_modules = false$/m);
+    // Without a compiler cache, macOS keeps Chromium's default.
     const arm = argsGn({ arch: "arm64", flavor: "sdk", platform: "darwin" });
     assert.match(arm, /^target_cpu = "arm64"$/m);
+    assert.doesNotMatch(arm, /use_clang_modules/);
   });
 
   it("matches the Node.js GYP defines to the flavor", () => {
