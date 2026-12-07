@@ -377,6 +377,13 @@ export function run(command, args, { cwd, env, stopAt, graceMs = 60_000 }) {
 }
 
 /**
+ * Visual Studio years by major version, as GYP names them. vswhere's
+ * catalog.productLineVersion is the year up to VS 2022 but "18" for VS 2026,
+ * so the year comes from the major version, as in Node's vcbuild.bat.
+ */
+const VISUAL_STUDIO_YEARS = { 15: "2017", 16: "2019", 17: "2022", 18: "2026" };
+
+/**
  * Turns `vswhere -format json` output into the environment Node.js' GYP needs
  * to find Visual Studio. GYP looks for it in registry keys that Visual Studio
  * 2017 and later don't write, so it finds none on its own; Node's vcbuild.bat
@@ -387,12 +394,22 @@ export function run(command, args, { cwd, env, stopAt, graceMs = 60_000 }) {
  */
 export function msvsGypEnv(vswhereJson) {
   const [vs] = JSON.parse(vswhereJson);
-  if (!vs?.installationPath || !vs.catalog?.productLineVersion) {
+  if (!vs?.installationPath || !vs.installationVersion) {
     throw new Error("vswhere found no Visual Studio with the C++ tools");
+  }
+  const major = Number.parseInt(vs.installationVersion, 10);
+  const year =
+    VISUAL_STUDIO_YEARS[
+      /** @type {keyof typeof VISUAL_STUDIO_YEARS} */ (major)
+    ];
+  if (!year) {
+    throw new Error(
+      `Visual Studio ${vs.installationVersion} is not one GYP knows (${Object.values(VISUAL_STUDIO_YEARS).join(", ")})`,
+    );
   }
   return {
     GYP_MSVS_OVERRIDE_PATH: vs.installationPath,
-    GYP_MSVS_VERSION: vs.catalog.productLineVersion,
+    GYP_MSVS_VERSION: year,
   };
 }
 

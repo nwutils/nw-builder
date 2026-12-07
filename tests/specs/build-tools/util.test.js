@@ -248,18 +248,35 @@ describe("build-tools util", () => {
   });
 
   it("finds Visual Studio for GYP from vswhere's output", () => {
-    const vswhere = JSON.stringify([
-      {
-        installationPath:
-          "C:\\Program Files\\Microsoft Visual Studio\\18\\Enterprise",
-        catalog: { productLineVersion: "2026" },
-      },
-    ]);
-    assert.deepEqual(msvsGypEnv(vswhere), {
+    const vs2026 = {
+      installationPath:
+        "C:\\Program Files\\Microsoft Visual Studio\\18\\Enterprise",
+      installationVersion: "18.12.12412.261",
+      // VS 2026 reports its major version here, not its year.
+      catalog: { productLineVersion: "18" },
+    };
+    assert.deepEqual(msvsGypEnv(JSON.stringify([vs2026])), {
       GYP_MSVS_OVERRIDE_PATH:
         "C:\\Program Files\\Microsoft Visual Studio\\18\\Enterprise",
       GYP_MSVS_VERSION: "2026",
     });
+    assert.equal(
+      msvsGypEnv(
+        JSON.stringify([
+          { installationPath: "C:\\VS", installationVersion: "17.14.1" },
+        ]),
+      ).GYP_MSVS_VERSION,
+      "2022",
+    );
+    assert.throws(
+      () =>
+        msvsGypEnv(
+          JSON.stringify([
+            { installationPath: "C:\\VS", installationVersion: "19.0.1" },
+          ]),
+        ),
+      /not one GYP knows/,
+    );
     assert.throws(() => msvsGypEnv("[]"), /no Visual Studio/);
   });
 });
