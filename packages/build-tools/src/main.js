@@ -1,3 +1,4 @@
+import child_process from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,6 +13,7 @@ import {
   gypDefines,
   listIssues,
   listPatches,
+  msvsGypEnv,
   packageTargets,
   parseVersion,
   platformInfo,
@@ -86,6 +88,39 @@ function toolsEnv(dir) {
     // Per-platform depot_tools settings, e.g. DEPOT_TOOLS_WIN_TOOLCHAIN=0 on Windows.
     ...platformInfo().toolsEnv,
   };
+}
+
+/**
+ * Finds Visual Studio for Node.js' GYP on Windows (see msvsGypEnv); nothing
+ * elsewhere.
+ *
+ * @returns {Record<string, string>} Extra environment for the GYP step.
+ */
+function gypVisualStudioEnv() {
+  if (process.platform !== "win32") {
+    return {};
+  }
+  const vswhere = path.join(
+    process.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)",
+    "Microsoft Visual Studio",
+    "Installer",
+    "vswhere.exe",
+  );
+  const json = child_process.execFileSync(
+    vswhere,
+    [
+      "-latest",
+      "-products",
+      "*",
+      "-requires",
+      "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+      "-format",
+      "json",
+      "-utf8",
+    ],
+    { encoding: "utf8" },
+  );
+  return msvsGypEnv(json);
 }
 
 /**
@@ -249,7 +284,7 @@ export async function gen({ dir, arch = "x64", flavor = "normal", ccWrapper }) {
       "third_party/node-nw/tools/gyp/gyp_main.py",
       "-I",
       "third_party/node-nw/common.gypi",
-      // Platform extras, e.g. -D msvs_version=2022 on Windows.
+      // Platform extras, if any.
       ...info.gypArgs,
       "-D",
       `build_type=Release_${arch}`,
@@ -259,6 +294,7 @@ export async function gen({ dir, arch = "x64", flavor = "normal", ccWrapper }) {
       cwd: src,
       env: {
         ...env,
+        ...gypVisualStudioEnv(),
         GYP_DEFINES: gypDefines({ arch, flavor }),
         GYP_GENERATORS: "ninja",
         GYP_CHROMIUM_NO_ACTION: "0",

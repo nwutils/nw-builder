@@ -41,8 +41,8 @@ export const PLATFORMS = {
     python: "python3",
     // No install-build-deps on Windows; the runner already has the toolchain.
     depsScript: null,
-    // GYP needs the Visual Studio year; the windows-2025 runner ships VS 2022.
-    gypArgs: ["-D", "msvs_version=2022"],
+    // GYP finds Visual Studio through msvsGypEnv() instead.
+    gypArgs: [],
     // Build with the runner's installed VS, not Google's internal toolchain.
     toolsEnv: { DEPOT_TOOLS_WIN_TOOLCHAIN: "0" },
   },
@@ -374,6 +374,26 @@ export function run(command, args, { cwd, env, stopAt, graceMs = 60_000 }) {
       }
     });
   });
+}
+
+/**
+ * Turns `vswhere -format json` output into the environment Node.js' GYP needs
+ * to find Visual Studio. GYP looks for it in registry keys that Visual Studio
+ * 2017 and later don't write, so it finds none on its own; Node's vcbuild.bat
+ * sets the same two variables.
+ *
+ * @param {string} vswhereJson - Output of `vswhere -latest ... -format json`.
+ * @returns {{ GYP_MSVS_OVERRIDE_PATH: string, GYP_MSVS_VERSION: string }}
+ */
+export function msvsGypEnv(vswhereJson) {
+  const [vs] = JSON.parse(vswhereJson);
+  if (!vs?.installationPath || !vs.catalog?.productLineVersion) {
+    throw new Error("vswhere found no Visual Studio with the C++ tools");
+  }
+  return {
+    GYP_MSVS_OVERRIDE_PATH: vs.installationPath,
+    GYP_MSVS_VERSION: vs.catalog.productLineVersion,
+  };
 }
 
 /**
