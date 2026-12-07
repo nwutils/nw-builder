@@ -85,6 +85,27 @@ jobs:
           sudo chown "$(id -u):$(id -g)" "$WORK_DIR"
           df -h / /mnt
 
+      - name: Install the Windows SDK
+        # Chromium pins the Windows SDK it builds with (SDK_VERSION in
+        # build/vs_toolchain.py: 10.0.28000.0 for NW.js 0.121), and the runner
+        # only has 10.0.26100.0. URL and hash are from the winget manifest
+        # Microsoft.WindowsSDK.10.0.28000 10.0.28000.2957.
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $sdk = "${env:ProgramFiles(x86)}\Windows Kits\10\Include\10.0.28000.0\um"
+          if (Test-Path $sdk) { Write-Host "Windows SDK 10.0.28000 already installed"; exit 0 }
+          $setup = "$env:RUNNER_TEMP\winsdksetup.exe"
+          Invoke-WebRequest -Uri "https://download.microsoft.com/download/e6cfffdc-0d3e-4c6c-96d7-d491da459a07/KIT_BUNDLE_WINDOWSSDK_MEDIACREATION/winsdksetup.exe" -OutFile $setup
+          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash
+          if ($hash -ne "E8E264ACA8BC34ABDF592352BF09F986A85CDB96DB0EFBA405CA9E149181FE61") {
+            throw "winsdksetup.exe has hash $hash, not the expected one"
+          }
+          # Every feature: Chromium also needs the Debugging Tools (dbghelp.dll).
+          $p = Start-Process $setup -ArgumentList "/features + /quiet /norestart /ceip off" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) { throw "winsdksetup.exe failed: $($p.ExitCode)" }
+          if (-not (Test-Path $sdk)) { throw "Windows SDK installed, but $sdk is missing" }
+
       - name: Read Node.js version from devEngines
         run: echo "NODE_VERSION=$(jq -r '.devEngines.runtime.version' package.json)" >> "$GITHUB_ENV"
 
