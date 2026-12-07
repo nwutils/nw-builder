@@ -10,6 +10,7 @@ import {
   msvsGypEnv,
   packageTargets,
   parseVersion,
+  platformInfo,
   remainingMs,
   run,
   stepsLeft,
@@ -60,6 +61,12 @@ describe("build-tools util", () => {
     assert.match(file, /"checkout_configuration": "small"/);
   });
 
+  it("builds Node.js where NW's copy_node reads it", () => {
+    assert.equal(platformInfo("linux").nodeOut, "out/Release");
+    assert.equal(platformInfo("darwin").nodeOut, "out/Release");
+    assert.equal(platformInfo("win32").nodeOut, "out/Release_x64");
+  });
+
   it("builds every packaged file, and the SDK tools only for the SDK", () => {
     const normal = packageTargets("normal");
     assert.equal(normal[0], "nwjs");
@@ -67,10 +74,19 @@ describe("build-tools util", () => {
     assert.ok(normal.includes("third_party/angle:libEGL"));
     assert.ok(!normal.includes("v8:nwjc"));
     assert.ok(!normal.some((t) => t.includes("chromedriver")));
-    const sdk = packageTargets("sdk");
+    const sdk = packageTargets("sdk", "linux");
     assert.ok(sdk.includes("v8:nwjc"));
     assert.ok(sdk.includes("chrome/test/chromedriver:chromedriver_server"));
     assert.ok(sdk.includes("third_party/breakpad:minidump_stackwalk"));
+    assert.ok(
+      packageTargets("sdk", "darwin").includes(
+        "third_party/breakpad:minidump_stackwalk",
+      ),
+    );
+    // Breakpad has no minidump_stackwalk target on Windows.
+    const winSdk = packageTargets("sdk", "win32");
+    assert.ok(winSdk.includes("chrome/test/chromedriver:chromedriver_server"));
+    assert.ok(!winSdk.some((t) => t.includes("minidump_stackwalk")));
   });
 
   it("writes GN args for each flavor", () => {

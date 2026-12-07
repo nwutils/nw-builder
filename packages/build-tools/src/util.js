@@ -20,6 +20,7 @@ import path from "node:path";
  * @property {string | null} depsScript - Chromium's system-dependency installer (run with sudo), relative to src/, or null if the platform has none.
  * @property {readonly string[]} gypArgs - Extra `gyp_main.py` flags this platform needs.
  * @property {Record<string, string>} toolsEnv - Extra environment for every depot_tools command.
+ * @property {string} nodeOut - Where NW's copy_node target reads the Node.js build, relative to src/.
  */
 
 /** @type {Record<string, PlatformInfo>} */
@@ -33,6 +34,7 @@ export const PLATFORMS = {
     depsScript: "build/install-build-deps.sh",
     gypArgs: [],
     toolsEnv: {},
+    nodeOut: "out/Release",
   },
   win32: {
     nwOs: "win",
@@ -45,6 +47,9 @@ export const PLATFORMS = {
     gypArgs: [],
     // Build with the runner's installed VS, not Google's internal toolchain.
     toolsEnv: { DEPOT_TOOLS_WIN_TOOLCHAIN: "0" },
+    // Node's common.gypi adds a Release_x64 configuration on Windows, and
+    // NW's copy_node reads it for x64 and arm64.
+    nodeOut: "out/Release_x64",
   },
   darwin: {
     nwOs: "osx",
@@ -55,6 +60,7 @@ export const PLATFORMS = {
     depsScript: null,
     gypArgs: [],
     toolsEnv: {},
+    nodeOut: "out/Release",
   },
 };
 
@@ -129,14 +135,16 @@ export function gclientFile(revision) {
 /**
  * The ninja targets (in out/nw) that produce every file NW.js packages:
  * the nwjs group, the credits page, ANGLE and Vulkan/SwiftShader, plus nwjc,
- * chromedriver and minidump_stackwalk for the SDK. NW's own \`dist\` target
- * also builds and dumps debug symbols for all of these, which a CI build
- * doesn't need.
+ * chromedriver and, on Linux and macOS, minidump_stackwalk for the SDK.
+ * Breakpad has no minidump_stackwalk target on Windows, and NW.js doesn't
+ * ship it there. NW's own \`dist\` target also builds and dumps debug symbols
+ * for all of these, which a CI build doesn't need.
  *
  * @param {Flavor} flavor - "normal" or "sdk".
+ * @param {string} [platform] - A `process.platform` value; defaults to the current one.
  * @returns {string[]} Ninja target names.
  */
-export function packageTargets(flavor) {
+export function packageTargets(flavor, platform = process.platform) {
   const targets = [
     "nwjs",
     "components/resources:about_credits_nw",
@@ -146,11 +154,10 @@ export function packageTargets(flavor) {
     "third_party/swiftshader/src/Vulkan:swiftshader_libvulkan",
   ];
   if (flavor === "sdk") {
-    targets.push(
-      "v8:nwjc",
-      "chrome/test/chromedriver:chromedriver_server",
-      "third_party/breakpad:minidump_stackwalk",
-    );
+    targets.push("v8:nwjc", "chrome/test/chromedriver:chromedriver_server");
+    if (platform !== "win32") {
+      targets.push("third_party/breakpad:minidump_stackwalk");
+    }
   }
   return targets;
 }

@@ -260,7 +260,7 @@ export function applyPatches(dir, issuesDir) {
 
 /**
  * Generates the build files: GN for Chromium/NW.js in out/nw, and GYP for
- * NW's Node.js in out/Release.
+ * NW's Node.js in out/Release (out/Release_x64 on Windows).
  *
  * @param {Options} options
  * @returns {Promise<void>}
@@ -306,11 +306,12 @@ export async function gen({ dir, arch = "x64", flavor = "normal", ccWrapper }) {
 
 /**
  * Builds NW.js: Chromium and everything NW packages (out/nw), then Node.js
- * (out/Release), which links against V8, libc++ and other libraries from the
- * Chromium build, then copies libnode into out/nw/lib. Ninja only redoes what
- * is out of date, so a build stopped at `stopAt` continues where it left off
- * when run again (and with a compiler cache, recompiling a fresh checkout is
- * mostly cache hits).
+ * (out/Release, or out/Release_x64 on Windows), which links against V8,
+ * libc++ and other libraries from the Chromium build, then copies libnode
+ * (node.dll on Windows) into out/nw. Ninja only redoes what is out of date,
+ * so a build stopped at `stopAt` continues where it left off when run again
+ * (and with a compiler cache, recompiling a fresh checkout is mostly cache
+ * hits).
  *
  * @param {Options} options
  * @returns {Promise<boolean>} True when the build finished, false if it stopped at `stopAt`.
@@ -320,7 +321,7 @@ export async function build({ dir, flavor = "normal", stopAt }) {
   const env = toolsEnv(dir);
   const steps = [
     ["-C", "out/nw", ...packageTargets(flavor)],
-    ["-C", "out/Release", "node"],
+    ["-C", platformInfo().nodeOut, "node"],
     ["-C", "out/nw", "copy_node"],
   ];
   for (const step of steps) {
