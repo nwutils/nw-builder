@@ -7,6 +7,7 @@ import {
   depsVar,
   gclientFile,
   gypDefines,
+  msvsGypEnv,
   packageTargets,
   parseVersion,
   remainingMs,
@@ -244,5 +245,21 @@ describe("build-tools util", () => {
       }),
       "stopped",
     );
+  });
+
+  it("finds Visual Studio for GYP from vswhere's output", () => {
+    const vswhere = JSON.stringify([
+      {
+        installationPath:
+          "C:\\Program Files\\Microsoft Visual Studio\\18\\Enterprise",
+        catalog: { productLineVersion: "2026" },
+      },
+    ]);
+    assert.deepEqual(msvsGypEnv(vswhere), {
+      GYP_MSVS_OVERRIDE_PATH:
+        "C:\\Program Files\\Microsoft Visual Studio\\18\\Enterprise",
+      GYP_MSVS_VERSION: "2026",
+    });
+    assert.throws(() => msvsGypEnv("[]"), /no Visual Studio/);
   });
 });
