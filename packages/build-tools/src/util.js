@@ -45,8 +45,15 @@ export const PLATFORMS = {
     depsScript: null,
     // GYP finds Visual Studio through msvsGypEnv() instead.
     gypArgs: [],
-    // Build with the runner's installed VS, not Google's internal toolchain.
-    toolsEnv: { DEPOT_TOOLS_WIN_TOOLCHAIN: "0" },
+    toolsEnv: {
+      // Build with the runner's installed VS, not Google's internal toolchain.
+      DEPOT_TOOLS_WIN_TOOLCHAIN: "0",
+      // Check out with LF line endings, as Chromium's Windows docs ask
+      // (core.autocrlf=false): Chromium's IDL parser rejects '\r'.
+      GIT_CONFIG_COUNT: "1",
+      GIT_CONFIG_KEY_0: "core.autocrlf",
+      GIT_CONFIG_VALUE_0: "false",
+    },
     // Node's common.gypi adds a Release_x64 configuration on Windows, and
     // NW's copy_node reads it for x64 and arm64.
     nodeOut: "out/Release_x64",

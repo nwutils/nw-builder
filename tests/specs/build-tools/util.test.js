@@ -67,6 +67,13 @@ describe("build-tools util", () => {
     assert.equal(platformInfo("win32").nodeOut, "out/Release_x64");
   });
 
+  it("checks out with LF line endings on Windows", () => {
+    const env = platformInfo("win32").toolsEnv;
+    assert.equal(env.GIT_CONFIG_COUNT, "1");
+    assert.equal(env.GIT_CONFIG_KEY_0, "core.autocrlf");
+    assert.equal(env.GIT_CONFIG_VALUE_0, "false");
+  });
+
   it("builds every packaged file, and the SDK tools only for the SDK", () => {
     const normal = packageTargets("normal");
     assert.equal(normal[0], "nwjs");
