@@ -105,15 +105,15 @@ only, no test.
 node packages/build-tools/src/cli.js <command> --dir /mnt/nwjs
 ```
 
-| Command  | Does                                                                    |
-| -------- | ----------------------------------------------------------------------- |
-| `setup`  | Downloads the source for `--version` and applies the patches.           |
-| `gen`    | Prepares the build (`--flavor normal` or `sdk`).                        |
-| `build`  | Compiles NW.js. `--stop-at <unix time>` stops early; rerun to continue. |
-| `status` | Shows how many build steps are left.                                    |
-| `dist`   | Packages the build into `out/nw/dist`.                                  |
-| `test`   | Runs the issue tests against the latest release, or `--nwdir`.          |
-| `check`  | Checks the issue folders, as CI does.                                   |
+| Command  | Does                                                                                                                         |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `setup`  | Downloads the source for `--version` and applies the patches.                                                                |
+| `gen`    | Prepares the build (`--flavor normal` or `sdk`).                                                                             |
+| `build`  | Compiles NW.js. `--stop-at <unix time>` stops early; rerun to continue. `--jobs` and `--max-load` set ninja's `-j` and `-l`. |
+| `status` | Shows how many build steps are left.                                                                                         |
+| `dist`   | Packages the build into `out/nw/dist`.                                                                                       |
+| `test`   | Runs the issue tests against the latest release, or `--nwdir`.                                                               |
+| `check`  | Checks the issue folders, as CI does.                                                                                        |
 
 Needs about 100 GB of disk, Python 3 and git.
 

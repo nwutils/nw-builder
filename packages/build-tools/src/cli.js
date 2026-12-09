@@ -46,6 +46,10 @@ Options:
   --install-deps        setup: install Chromium's system packages (sudo)
   --stop-at <time>      build: stop at this Unix time (seconds) so CI jobs
                         can save progress before their time limit
+  --jobs <n>            build: ninja jobs at once (default: ninja's)
+  --max-load <n>        build: start no job while the load is at or above
+                        this, so many --jobs speed up compiler cache hits
+                        without running that many compiles at once
   --issues <dir>        Issue folders with patches and tests
                         (default: this package's issues/)
   --issue <name>        test: only this issue's test (default: every issue)
@@ -67,6 +71,8 @@ const CLI_CONFIG = /** @type {const} */ ({
     "cc-wrapper": { type: "string" },
     "install-deps": { type: "boolean", default: false },
     "stop-at": { type: "string" },
+    jobs: { type: "string" },
+    "max-load": { type: "string" },
     issues: { type: "string", default: DEFAULT_ISSUES },
     issue: { type: "string" },
     repo: { type: "string" },
@@ -108,6 +114,25 @@ if (values.arch !== "x64" && values.arch !== "arm64") {
   process.exit(1);
 }
 
+/**
+ * Reads a positive number option, exiting with a message if it is not one.
+ *
+ * @param {string} name - The option, for the message.
+ * @param {string | undefined} value - Its value, if given.
+ * @returns {number | undefined} The number, or undefined if not given.
+ */
+function positiveNumber(name, value) {
+  if (value === undefined) {
+    return undefined;
+  }
+  const number = Number(value);
+  if (!(number > 0)) {
+    console.error(`${name} must be a positive number, not ${value}`);
+    process.exit(1);
+  }
+  return number;
+}
+
 /** @type {import("./main.js").Options} */
 const options = {
   dir: path.resolve(values.dir),
@@ -120,6 +145,8 @@ const options = {
     values["stop-at"] === undefined
       ? undefined
       : Number(values["stop-at"]) * 1000,
+  jobs: positiveNumber("--jobs", values.jobs),
+  maxLoad: positiveNumber("--max-load", values["max-load"]),
   issues: path.resolve(values.issues),
   issue: values.issue,
   repo: values.repo,
