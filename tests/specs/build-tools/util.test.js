@@ -8,6 +8,7 @@ import {
   gclientFile,
   gypDefines,
   msvsGypEnv,
+  ninjaJobArgs,
   packageTargets,
   parseVersion,
   platformInfo,
@@ -154,6 +155,17 @@ describe("build-tools util", () => {
       gypDefines({ arch: "arm64", flavor: "sdk" }),
       /(^| )host_arch=arm64( |$)/,
     );
+  });
+
+  it("passes ninja only the parallelism flags given", () => {
+    assert.deepEqual(ninjaJobArgs({}), []);
+    assert.deepEqual(ninjaJobArgs({ jobs: 32 }), ["-j", "32"]);
+    assert.deepEqual(ninjaJobArgs({ jobs: 32, maxLoad: 4 }), [
+      "-j",
+      "32",
+      "-l",
+      "4",
+    ]);
   });
 
   it("counts the steps ninja has left", () => {

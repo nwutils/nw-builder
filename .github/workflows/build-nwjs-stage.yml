@@ -129,10 +129,16 @@ jobs:
 
       - name: Build until the deadline
         id: build
+        # Each stage starts on a fresh runner, so ninja redoes every step and
+        # gets earlier stages' objects back from the cache. Those hits mostly
+        # wait on the network: run many at once, but start no job while the
+        # CPUs are busy, so real compiles stay at about one per CPU.
         run: |
           set +e
+          cpus=$(node -p "require('node:os').availableParallelism()")
           node packages/build-tools/src/cli.js build \
-            --dir "$WORK_DIR" --flavor "${{ inputs.flavor }}" --stop-at "$STOP_AT"
+            --dir "$WORK_DIR" --flavor "${{ inputs.flavor }}" --stop-at "$STOP_AT" \
+            --jobs 32 --max-load "$cpus"
           code=$?
           set -e
           sccache --show-stats || true

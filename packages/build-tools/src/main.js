@@ -14,6 +14,7 @@ import {
   listIssues,
   listPatches,
   msvsGypEnv,
+  ninjaJobArgs,
   packageTargets,
   parseVersion,
   platformInfo,
@@ -34,6 +35,8 @@ import {
  * @property {string} [ccWrapper] - Compiler cache wrapper, e.g. "sccache".
  * @property {boolean} [installDeps] - Install Chromium's system build dependencies (uses sudo).
  * @property {number} [stopAt] - Unix time in milliseconds at which to stop building.
+ * @property {number} [jobs] - build: ninja jobs at once (-j); ninja's default without it.
+ * @property {number} [maxLoad] - build: start no ninja job at this load or above (-l).
  * @property {string} [issues] - Issue folders (patches and tests); defaults to this package's issues/.
  * @property {string} [issue] - test: the issue whose test to run; defaults to every issue.
  * @property {string} [repo] - test: GitHub repository with the release, "owner/name".
@@ -316,13 +319,14 @@ export async function gen({ dir, arch = "x64", flavor = "normal", ccWrapper }) {
  * @param {Options} options
  * @returns {Promise<boolean>} True when the build finished, false if it stopped at `stopAt`.
  */
-export async function build({ dir, flavor = "normal", stopAt }) {
+export async function build({ dir, flavor = "normal", stopAt, jobs, maxLoad }) {
   const src = path.join(dir, "src");
   const env = toolsEnv(dir);
+  const parallel = ninjaJobArgs({ jobs, maxLoad });
   const steps = [
-    ["-C", "out/nw", ...packageTargets(flavor)],
-    ["-C", platformInfo().nodeOut, "node"],
-    ["-C", "out/nw", "copy_node"],
+    [...parallel, "-C", "out/nw", ...packageTargets(flavor)],
+    [...parallel, "-C", platformInfo().nodeOut, "node"],
+    [...parallel, "-C", "out/nw", "copy_node"],
   ];
   for (const step of steps) {
     if ((await run("ninja", step, { cwd: src, env, stopAt })) === "stopped") {

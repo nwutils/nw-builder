@@ -247,6 +247,24 @@ export function remainingMs(stopAt, now = Date.now()) {
 }
 
 /**
+ * Ninja's parallelism flags. Ninja doesn't start a job while the load is at
+ * `maxLoad` or above (on Windows, CPU use times the number of CPUs), so many
+ * `jobs` speed up compiler cache hits, which mostly wait on the network,
+ * without running that many real compiles at once.
+ *
+ * @param {object} options
+ * @param {number} [options.jobs] - Jobs at once (ninja's -j); ninja's default without it.
+ * @param {number} [options.maxLoad] - Load above which no job starts (ninja's -l).
+ * @returns {string[]} Arguments for ninja.
+ */
+export function ninjaJobArgs({ jobs, maxLoad }) {
+  return [
+    ...(jobs === undefined ? [] : ["-j", String(jobs)]),
+    ...(maxLoad === undefined ? [] : ["-l", String(maxLoad)]),
+  ];
+}
+
+/**
  * Parses ninja's dry-run output (`ninja -n`) into the number of steps left.
  *
  * @param {string} output - Output of `ninja -n`.
