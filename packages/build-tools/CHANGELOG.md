@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.4.0](https://github.com/nwutils/nw-builder/compare/@nwutils/build-tools-v0.3.1...@nwutils/build-tools-v0.4.0) (2026-12-11)
+
+
+### Features
+
+* **build-tools:** add --jobs and --max-load for ninja ([#1806](https://github.com/nwutils/nw-builder/issues/1806)) ([d38df17](https://github.com/nwutils/nw-builder/commit/d38df174da74de3abc822fe406f5b83e51dae90a))
+
+
+### Bug Fixes
+
+* **build-tools:** build the Windows targets and Node.js NW.js expects ([#1803](https://github.com/nwutils/nw-builder/issues/1803)) ([b0a304e](https://github.com/nwutils/nw-builder/commit/b0a304ea9fb15bab3cec5127177c59433451b4b6))
+* **build-tools:** check out with LF line endings on Windows ([#1805](https://github.com/nwutils/nw-builder/issues/1805)) ([8ee1f32](https://github.com/nwutils/nw-builder/commit/8ee1f325e9972b26bb2b85e06227fae688e036fc))
+* **build-tools:** find Visual Studio for Node's GYP on Windows ([#1800](https://github.com/nwutils/nw-builder/issues/1800)) ([66d5d2f](https://github.com/nwutils/nw-builder/commit/66d5d2f62b0460f2f4aae1e9bd3b02de7b3e021b))
+* **build-tools:** give GYP the Visual Studio year, not its major version ([#1802](https://github.com/nwutils/nw-builder/issues/1802)) ([0334825](https://github.com/nwutils/nw-builder/commit/0334825f9750ec6660133d04ef7ac18570be61a7))
+* **build-tools:** turn off Clang header modules on Windows and with s… ([#1804](https://github.com/nwutils/nw-builder/issues/1804)) ([f71591d](https://github.com/nwutils/nw-builder/commit/f71591db678663e55f931cba7fdb4510aac2be89))
+
 ## [0.3.1](https://github.com/nwutils/nw-builder/compare/@nwutils/build-tools-v0.3.0...@nwutils/build-tools-v0.3.1) (2026-12-06)
 
 
