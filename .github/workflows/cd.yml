@@ -29,7 +29,7 @@ jobs:
       # changes instead of publishing to npm. NW.js itself is built by running
       # the Build NW.js workflow by hand, not from here.
       - id: release
-        uses: googleapis/release-please-action@v5.0.0
+        uses: googleapis/release-please-action@v5.0.2
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           config-file: .github/release-please/config.json
