@@ -41,11 +41,17 @@ clone_nw() {
 }
 
 # Downloads tag $3 of $1 into up/$2. Retries, as GitHub rate limits large
-# archive downloads (HTTP 429).
+# archive downloads (HTTP 429). Uses GITHUB_TOKEN when available for higher
+# rate limits.
 fetch_up() {
     local uri="$1" name="$2" tag="$3"
+    local -a auth=()
+    if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+        auth=(-H "Authorization: Bearer $GITHUB_TOKEN")
+    fi
     mkdir "$WORK_DIR/up/$name"
-    curl -fsSL --retry 5 --retry-delay 60 --retry-all-errors \
+    curl -fsSL --retry 7 --retry-delay 90 --retry-all-errors \
+        "${auth[@]}" \
         -o "$WORK_DIR/$name.tar.gz" "$uri/archive/refs/tags/$tag.tar.gz"
     tar -xzf "$WORK_DIR/$name.tar.gz" --strip-components=1 -C "$WORK_DIR/up/$name"
     rm "$WORK_DIR/$name.tar.gz"
