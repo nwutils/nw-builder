@@ -40,21 +40,13 @@ clone_nw() {
     rm -rf "$WORK_DIR/nw/$name/.git"
 }
 
-# Downloads tag $3 of $1 into up/$2. Retries, as GitHub rate limits large
-# archive downloads (HTTP 429). Uses GITHUB_TOKEN when available for higher
-# rate limits.
+# Clones tag $3 of $1 into up/$2 via a shallow clone, avoiding the archive
+# download endpoint which is rate limited (HTTP 429) for large repos like
+# Chromium.
 fetch_up() {
     local uri="$1" name="$2" tag="$3"
-    local -a auth=()
-    if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-        auth=(-H "Authorization: Bearer $GITHUB_TOKEN")
-    fi
-    mkdir "$WORK_DIR/up/$name"
-    curl -fsSL --retry 7 --retry-delay 90 --retry-all-errors \
-        "${auth[@]}" \
-        -o "$WORK_DIR/$name.tar.gz" "$uri/archive/refs/tags/$tag.tar.gz"
-    tar -xzf "$WORK_DIR/$name.tar.gz" --strip-components=1 -C "$WORK_DIR/up/$name"
-    rm "$WORK_DIR/$name.tar.gz"
+    git clone --quiet --depth=1 --branch "$tag" "$uri.git" "$WORK_DIR/up/$name"
+    rm -rf "$WORK_DIR/up/$name/.git"
 }
 
 chromium_version() {

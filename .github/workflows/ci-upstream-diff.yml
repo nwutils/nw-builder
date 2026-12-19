@@ -39,8 +39,6 @@ jobs:
 
       - name: Make patches
         run: bash scripts/patch
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Commit patches
         run: |
