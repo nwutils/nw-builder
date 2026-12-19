@@ -201,7 +201,7 @@ index 5cdca8b..9174c61 100644
      const uint32_t* data = reinterpret_cast<uint32_t*>(
          static_cast<uint8_t*>(bs->Data()) + byte_offset);
 diff --git a/up/node/common.gypi b/nw/node/common.gypi
-index 2967d1e..cf7dcf0 100644
+index 2967d1e..fe01c9a 100644
 --- a/up/node/common.gypi
 +++ b/nw/node/common.gypi
 @@ -6,27 +6,53 @@
@@ -602,7 +602,7 @@ index 2967d1e..cf7dcf0 100644
        [ 'configuring_node', {
          'msvs_configuration_attributes': {
            'OutputDirectory': '<(DEPTH)/out/$(Configuration)/',
-@@ -530,6 +734,44 @@
+@@ -530,6 +734,43 @@
        }],
        # The defines bellow must include all things from the external_v8_defines
        # list in v8/BUILD.gn.
@@ -626,7 +626,6 @@ index 2967d1e..cf7dcf0 100644
 +          'V8_DISALLOW_JS_IN_API_INTERRUPTS_IS_CHECKED',
 +          'V8_USE_PERFETTO',
 +          'V8_USE_PERFETTO_JSON_EXPORT',
-+          'V8_SUPPORT_LA57',
 +          'V8_HAVE_TARGET_OS',
 +          'V8_TARGET_OS_LINUX',
 +        ],
@@ -647,7 +646,7 @@ index 2967d1e..cf7dcf0 100644
        ['node_enable_experimentals == "true"', {
          'defines': ['EXPERIMENTALS_DEFAULT_VALUE=true'],
        }],
-@@ -539,12 +781,18 @@
+@@ -539,12 +780,18 @@
        ['v8_enable_pointer_compression == 1', {
          'defines': ['V8_COMPRESS_POINTERS'],
        }],
@@ -667,7 +666,7 @@ index 2967d1e..cf7dcf0 100644
        ['v8_enable_pointer_compression == 1 or v8_enable_31bit_smis_on_64bit_arch == 1', {
          'defines': ['V8_31BIT_SMIS_ON_64BIT_ARCH'],
        }],
-@@ -563,6 +811,11 @@
+@@ -563,6 +810,11 @@
        ['v8_use_perfetto == 1', {
          'defines': ['V8_USE_PERFETTO',],
        }],
@@ -679,7 +678,7 @@ index 2967d1e..cf7dcf0 100644
        ['v8_enable_map_packing == 1', {
          'defines': ['V8_MAP_PACKING',],
        }],
-@@ -579,18 +832,32 @@
+@@ -579,18 +831,32 @@
            # POSIX names
            '_CRT_NONSTDC_NO_DEPRECATE',
            # Make sure the STL doesn't try to use exceptions
@@ -715,7 +714,7 @@ index 2967d1e..cf7dcf0 100644
        }],
        [ 'OS in "linux freebsd openbsd solaris android aix os400 cloudabi openharmony zos"', {
          'cflags': [ '-Wall', '-Wextra', '-Wno-unused-parameter', ],
-@@ -598,7 +865,7 @@
+@@ -598,7 +864,7 @@
            '-fno-rtti',
            '-fno-exceptions',
            '-fno-strict-aliasing',
@@ -724,7 +723,7 @@ index 2967d1e..cf7dcf0 100644
          ],
          'defines': [ '__STDC_FORMAT_MACROS' ],
          'ldflags': [ '-rdynamic' ],
-@@ -616,6 +883,9 @@
+@@ -616,6 +882,9 @@
            }],
            ['_toolset=="host"', {
              'conditions': [
@@ -734,7 +733,7 @@ index 2967d1e..cf7dcf0 100644
                [ 'host_arch=="ia32"', {
                  'cflags': [ '-m32' ],
                  'ldflags': [ '-m32' ],
-@@ -645,6 +915,18 @@
+@@ -645,6 +914,18 @@
            }],
            ['_toolset=="target"', {
              'conditions': [
@@ -753,7 +752,7 @@ index 2967d1e..cf7dcf0 100644
                [ 'target_arch=="ia32"', {
                  'cflags': [ '-m32' ],
                  'ldflags': [ '-m32' ],
-@@ -670,10 +952,18 @@
+@@ -670,10 +951,18 @@
                  'cflags': [ '-march=rv64gc' ],
                  'ldflags': [ '-march=rv64gc' ],
                }],
@@ -772,7 +771,7 @@ index 2967d1e..cf7dcf0 100644
            [ 'OS=="solaris"', {
              'cflags': [ '-pthreads' ],
              'ldflags': [ '-pthreads' ],
-@@ -770,10 +1060,49 @@
+@@ -770,10 +1059,49 @@
            ],
          },
          'target_conditions': [
@@ -7615,10 +7614,10 @@ index 0650cdc..368f347 100644
          'libraries': [
            '-lws2_32.lib',
 diff --git a/up/node/deps/perfetto/perfetto.gyp b/nw/node/deps/perfetto/perfetto.gyp
-index 083d0b3..9b8a641 100644
+index 083d0b3..bfea5ef 100644
 --- a/up/node/deps/perfetto/perfetto.gyp
 +++ b/nw/node/deps/perfetto/perfetto.gyp
-@@ -18,6 +18,18 @@
+@@ -18,6 +18,38 @@
        'sources': [
          '<@(perfetto_sdk_sources)',
        ],
@@ -7632,6 +7631,26 @@ index 083d0b3..9b8a641 100644
 +        # nw compiles the bundled SDK.
 +        ['OS=="win"', {
 +          'defines': [ 'WIN32_LEAN_AND_MEAN' ],
++        }],
++        # nwjs: when node is built as part of nw, compile against Chromium's
++        # perfetto instead of the bundled SDK amalgamation. Chromium's copy is
++        # built by //third_party/perfetto:libperfettonode as <(LIBPERFETTO) and
++        # is the one libnw.so/libv8_libplatform were compiled against; it also
++        # already provides perfetto::base::*, the client API and the trace
++        # processor, so linking the amalgamation as well duplicates them.
++        # The library itself is added to the link by node.gypi, next to
++        # <(V8_PLTFRM).
++        ['building_nw==1', {
++          'sources!': [ '<@(perfetto_sdk_sources)' ],
++          'direct_dependent_settings': {
++            # Mirrors the include set Chromium uses for perfetto objects.
++            'include_dirs': [
++              '<(PRODUCT_DIR)/../../third_party/perfetto',
++              '<(PRODUCT_DIR)/../../third_party/perfetto/include',
++              '<(PRODUCT_DIR)/../nw/gen/third_party/perfetto',
++              '<(PRODUCT_DIR)/../nw/gen/third_party/perfetto/build_config',
++            ],
++          },
 +        }],
 +      ],
      },
@@ -8698,7 +8717,7 @@ index cdca2d8..3eec0a9 100644
    MessagePort.prototype,
    kCreateEvent,
 diff --git a/up/node/node.gyp b/nw/node/node.gyp
-index 5334b8a..00c1905 100644
+index 5334b8a..6c19ee7 100644
 --- a/up/node/node.gyp
 +++ b/nw/node/node.gyp
 @@ -1,18 +1,37 @@
@@ -9268,62 +9287,7 @@ index 5334b8a..00c1905 100644
          [ 'openssl_default_cipher_list!=""', {
            'defines': [
              'NODE_OPENSSL_DEFAULT_CIPHER_LIST="<(openssl_default_cipher_list)"'
-@@ -942,12 +1337,50 @@
-         [ 'v8_use_perfetto==1', {
-           'sources': [
-             '<@(node_tracing_perfetto_sources)',
-+            # nwjs: compile the bundled perfetto amalgamation into
-+            # node_base itself. node_base is whole-archive linked, so the
-+            # definitions are guaranteed to end up in node.dll/libnode,
-+            # whereas a dependency on the separate perfetto_sdk
-+            # static_library is not propagated to the final link (deps of
-+            # a static_library are dropped - see the OS==win libraries
-+            # below, moved here for the same reason). Chromium perfetto
-+            # cannot substitute: nw exports no perfetto symbols (hidden
-+            # visibility) and its revision differs from this SDK.
-+            'deps/perfetto/sdk/perfetto.cc',
-+          ],
-+          'include_dirs': [
-+            'deps/perfetto/sdk',
-           ],
-           'conditions': [
--            ['node_shared_perfetto=="false"', {
--              'dependencies': [
--                'deps/perfetto/perfetto.gyp:perfetto_sdk',
--              ],
-+            ['OS=="win"', {
-+              # nwjs: Windows uses the Chromium-built perfetto from
-+              # libperfettonode.lib (linked below), so the bundled
-+              # amalgamation must NOT be compiled too. On posix the
-+              # sdk must stay in node_base: nw exports no perfetto
-+              # symbols (hidden visibility), so libnode would load
-+              # with undefined perfetto::*.
-+              'sources!': [ 'deps/perfetto/sdk/perfetto.cc' ],
-+              # ... but that SDK's inline header machinery still needs
-+              # this one out-of-line definition. Chromium perfetto has
-+              # only the three-argument Reset (Encoding) exported and the
-+              # two-argument overload as an inline forwarder. Supply it,
-+              # instead of linking the whole amalgamation (which would
-+              # collide with libperfettonode).
-+              'sources': [ 'deps/perfetto/reset_compat.cc' ],
-+              # The amalgamation includes <windows.h> and then
-+              # <winsock2.h>; without WIN32_LEAN_AND_MEAN the first
-+              # pulls in Winsock 1.1 and winsock2.h then redefines
-+              # protoent/WSAData. The standalone perfetto_sdk target
-+              # set this; keep it here as the source moved.
-+              'defines': [ 'WIN32_LEAN_AND_MEAN' ],
-+            }],
-+            ['OS=="mac"', {
-+              # nwjs: as on Windows, the SDK would duplicate Chromium's
-+              # perfetto: node.gypi force-loads libperfettonode.a. Keep it
-+              # out and supply only its two-argument Message::Reset, which
-+              # the Chromium revision offers only as a 3-arg forwarder.
-+              'sources!': [ 'deps/perfetto/sdk/perfetto.cc' ],
-+              'sources': [ 'deps/perfetto/reset_compat.cc' ],
-             }],
-           ],
-         }, {
-@@ -960,14 +1393,12 @@
+@@ -960,14 +1355,12 @@
          }, {
            'defines': [ 'HAVE_INSPECTOR=0' ]
          }],
@@ -9344,7 +9308,7 @@ index 5334b8a..00c1905 100644
          [ 'node_use_openssl=="true"', {
            'sources': [
              '<@(node_crypto_sources)',
-@@ -1188,11 +1619,15 @@
+@@ -1188,11 +1581,15 @@
                '-Wl,-force_load,<(PRODUCT_DIR)/<(STATIC_LIB_PREFIX)node_base<(STATIC_LIB_SUFFIX)',
              ],
            },
@@ -9362,7 +9326,7 @@ index 5334b8a..00c1905 100644
                ],
              },
            },
-@@ -1203,6 +1638,17 @@
+@@ -1203,6 +1600,17 @@
                    '-Wl,-force_load,<(PRODUCT_DIR)/<(STATIC_LIB_PREFIX)v8_base_without_compiler<(STATIC_LIB_SUFFIX)',
                  ],
                },
@@ -9380,7 +9344,7 @@ index 5334b8a..00c1905 100644
              }],
              # gyp automatically applies `--whole-archive` to static dependencies of `shared_library` targets.
              # No need to add the flags again here.
-@@ -1223,7 +1669,7 @@
+@@ -1223,7 +1631,7 @@
          }],
          [ 'node_shared=="true" and OS=="win"', {
            'sources': [
@@ -9389,7 +9353,7 @@ index 5334b8a..00c1905 100644
            ],
            'libraries': [
              'Dbghelp.lib',
-@@ -1231,6 +1677,23 @@
+@@ -1231,6 +1639,23 @@
              'Ws2_32.lib',
            ],
          }],
@@ -9413,7 +9377,7 @@ index 5334b8a..00c1905 100644
        ],
      }, # node_lib_target_name
      { # fuzz_env
-@@ -1352,7 +1815,7 @@
+@@ -1352,7 +1777,7 @@
        'include_dirs': [
          'src',
          'tools/msvs/genfiles',
@@ -9422,7 +9386,7 @@ index 5334b8a..00c1905 100644
          'deps/cares/include',
          'deps/uv/include',
          'test/cctest',
-@@ -1364,7 +1827,7 @@
+@@ -1364,7 +1789,7 @@
          'NODE_WANT_INTERNALS=1',
        ],
  
@@ -9431,7 +9395,7 @@ index 5334b8a..00c1905 100644
  
        'conditions': [
          [ 'node_shared_gtest=="false"', {
-@@ -1634,6 +2097,7 @@
+@@ -1634,6 +2059,7 @@
        'include_dirs': [
          'tools',
          'src',
@@ -9439,7 +9403,7 @@ index 5334b8a..00c1905 100644
        ],
        'sources': [
          'tools/js2c.cc',
-@@ -1642,9 +2106,12 @@
+@@ -1642,9 +2068,12 @@
          'src/embedded_data.cc',
          'src/builtin_info.h',
          'src/builtin_info.cc',
@@ -9453,7 +9417,7 @@ index 5334b8a..00c1905 100644
            'libraries': [ '-framework CoreFoundation -framework Security' ],
          }],
          [ 'node_shared_simdutf=="false" and node_use_bundled_v8!="false"', {
-@@ -1655,6 +2122,7 @@
+@@ -1655,6 +2084,7 @@
          }],
          [ 'OS in "linux mac openharmony"', {
            'defines': ['NODE_JS2C_USE_STRING_LITERALS'],
@@ -9462,7 +9426,7 @@ index 5334b8a..00c1905 100644
          [ 'debug_node=="true"', {
            'cflags!': [ '-O3' ],
 diff --git a/up/node/node.gypi b/nw/node/node.gypi
-index 9eb972a..f38eaea 100644
+index 9eb972a..c1ed113 100644
 --- a/up/node/node.gypi
 +++ b/nw/node/node.gypi
 @@ -29,7 +29,7 @@
@@ -9611,7 +9575,7 @@ index 9eb972a..f38eaea 100644
      [ 'OS=="freebsd"', {
        'libraries': [
          '-lutil',
-@@ -341,12 +381,23 @@
+@@ -341,12 +381,36 @@
          '-Wl,--no-whole-archive',
        ]
      }],
@@ -9631,9 +9595,22 @@ index 9eb972a..f38eaea 100644
 +                      '<(LIBABSL)',
 +                      '-Wl,--no-whole-archive' ]
 +    }],
++    # nwjs: libnode.so carries V8's libplatform and perfetto itself. Nothing in
++    # Chromium references v8::platform, so with the (upstream) removal of
++    # --whole-archive from Chromium's solink tool neither libv8_libplatform.a nor
++    # libperfettonode.a is force-loaded into libnw.so any more, and
++    # v8::platform::NewDefaultJobHandle (used by src/node_platform.cc) plus the
++    # perfetto symbols that v8_libplatform/tracing-controller.o needs are no
++    # longer exported from there. Node is built against Chromium's perfetto
++    # (deps/perfetto/perfetto.gyp points at //third_party/perfetto headers), so
++    # this mirrors what the mac branch force_loads and what node.dll links as
++    # <(PRODUCT_DIR)/../nw/obj/v8/v8_libplatform.lib and libperfettonode.lib.
 +    [ 'OS=="linux" and component != "shared_library"', {
 +          'ldflags': [ '-L<(PRODUCT_DIR)/../nw/lib/', '-lnw',
 +                      '-Wl,--whole-archive',
++                      '<(V8_LIBBASE)',
++                      '<(V8_PLTFRM)',
++                      '<(LIBPERFETTO)',
 +                      '<(LIBCXX)',
 +                      '<(LIBABSL)',
 +                      '-Wl,--no-whole-archive'
@@ -9641,7 +9618,7 @@ index 9eb972a..f38eaea 100644
      }],
      [ 'debug_node=="true"', {
        'cflags!': [ '-O3' ],
-@@ -358,6 +409,61 @@
+@@ -358,6 +422,61 @@
          ],
        },
      }],
@@ -9703,7 +9680,7 @@ index 9eb972a..f38eaea 100644
      [ 'coverage=="true" and node_shared=="false" and OS in "mac freebsd linux openharmony"', {
        'cflags!': [ '-O3' ],
        'ldflags': [ '--coverage',
-@@ -397,7 +503,8 @@
+@@ -397,7 +516,8 @@
      }],
      [ 'OS in "freebsd linux openharmony"', {
        'ldflags': [ '-Wl,-z,relro',
@@ -9713,7 +9690,7 @@ index 9eb972a..f38eaea 100644
      }],
      [ 'node_use_openssl=="true"', {
        'defines': [ 'HAVE_OPENSSL=1' ],
-@@ -408,7 +515,7 @@
+@@ -408,7 +528,7 @@
              './deps/openssl/openssl.gyp:openssl',
  
              # For tests
@@ -9722,7 +9699,7 @@ index 9eb972a..f38eaea 100644
            ],
            'conditions': [
              # -force_load or --whole-archive are not applicable for
-@@ -416,22 +523,22 @@
+@@ -416,22 +536,22 @@
              [ 'force_load=="true"', {
                'xcode_settings': {
                  'OTHER_LDFLAGS': [
@@ -10560,9 +10537,18 @@ index 6a3c4e6..487b8b7 100644
      }
      return false;
 diff --git a/up/node/src/js_native_api_v8.cc b/nw/node/src/js_native_api_v8.cc
-index 6ae976d..42b4973 100644
+index 6ae976d..0d6dd2a 100644
 --- a/up/node/src/js_native_api_v8.cc
 +++ b/nw/node/src/js_native_api_v8.cc
+@@ -491,7 +491,7 @@ class FunctionCallbackWrapper {
+   explicit FunctionCallbackWrapper(
+       const v8::FunctionCallbackInfo<v8::Value>& cbinfo)
+       : cbinfo_(cbinfo),
+-        bundle_(CallbackBundle::FromCallbackData(cbinfo.Data())) {}
++        bundle_(CallbackBundle::FromCallbackData(cbinfo.DataV2().As<v8::Value>())) {}
+ 
+   void InvokeCallback() {
+     napi_callback_info cbinfo_wrapper =
 @@ -1585,7 +1585,7 @@ napi_status NAPI_CDECL node_api_set_prototype(napi_env env,
  
    v8::Local<v8::Value> val = v8impl::V8LocalValueFromJsValue(value);
@@ -10612,7 +10598,7 @@ index 6ae976d..42b4973 100644
  
    if (data != nullptr) {
 diff --git a/up/node/src/module_wrap.cc b/nw/node/src/module_wrap.cc
-index aa6b3bc..12896d5 100644
+index aa6b3bc..ffe4c2b 100644
 --- a/up/node/src/module_wrap.cc
 +++ b/nw/node/src/module_wrap.cc
 @@ -18,6 +18,8 @@
@@ -10681,6 +10667,15 @@ index aa6b3bc..12896d5 100644
    if (!receiver_val->IsObject()) {
      THROW_ERR_INVALID_INVOCATION(isolate);
      return;
+@@ -1259,7 +1263,7 @@ static void ImportMetaResolveLazyGetter(
+ 
+   // This should be createImportMetaResolve(). The loader argument is already
+   // bound at initialization time.
+-  Local<Value> args[] = {info.Data()};
++  Local<Value> args[] = {info.DataV2().As<Value>()};
+   Local<Value> ret;
+   if (!initializer
+            ->Call(context, Undefined(realm->isolate()), arraysize(args), args)
 @@ -1277,7 +1281,7 @@ static void PathHelpersLazyGetter(Local<v8::Name> name,
    // When this getter is invoked in a vm context, the `Realm::GetCurrent(info)`
    // returns a nullptr and retrieve the creation context via `this` object and
@@ -10690,6 +10685,15 @@ index aa6b3bc..12896d5 100644
    if (!receiver_val->IsObject()) {
      THROW_ERR_INVALID_INVOCATION(isolate);
      return;
+@@ -1290,7 +1294,7 @@ static void PathHelpersLazyGetter(Local<v8::Name> name,
+   }
+   Environment* env = Environment::GetCurrent(context);
+ 
+-  node::Utf8Value url(isolate, info.Data());
++  node::Utf8Value url(isolate, info.DataV2().As<Value>());
+   auto file_url = ada::parse(url.ToStringView());
+   CHECK(file_url);
+   auto file_path = url::FileURLToPath(env, *file_url);
 @@ -1438,8 +1442,10 @@ void ModuleWrap::SetInitializeImportMetaObjectCallback(
    Local<Function> import_meta_callback = args[0].As<Function>();
    realm->set_host_initialize_import_meta_object_callback(import_meta_callback);
@@ -12635,6 +12639,44 @@ index 05d5ae7..6a1d17e 100644
    const size_t byte_offset = view->ByteOffset();
    const size_t byte_length = view->ByteLength();
    const uint8_t* data = static_cast<const uint8_t*>(ab->Data()) + byte_offset;
+diff --git a/up/node/src/node_locks.cc b/nw/node/src/node_locks.cc
+index 4fca3a7..c58efbf 100644
+--- a/up/node/src/node_locks.cc
++++ b/nw/node/src/node_locks.cc
+@@ -130,7 +130,7 @@ static void OnLockCallbackFulfilled(const FunctionCallbackInfo<Value>& info) {
+   Environment* env = Environment::GetCurrent(info);
+ 
+   BaseObjectPtr<LockHolder> lock_holder{
+-      BaseObject::FromJSObject<LockHolder>(info.Data())};
++      BaseObject::FromJSObject<LockHolder>(info.DataV2().As<Value>())};
+   std::shared_ptr<Lock> lock = lock_holder->lock();
+ 
+   // Release the lock and continue processing the queue.
+@@ -144,7 +144,7 @@ static void OnLockCallbackRejected(const FunctionCallbackInfo<Value>& info) {
+   Environment* env = Environment::GetCurrent(info);
+ 
+   BaseObjectPtr<LockHolder> lock_holder{
+-      BaseObject::FromJSObject<LockHolder>(info.Data())};
++      BaseObject::FromJSObject<LockHolder>(info.DataV2().As<Value>())};
+   std::shared_ptr<Lock> lock = lock_holder->lock();
+ 
+   LockManager::GetCurrent()->ReleaseLockAndProcessQueue(
+@@ -154,13 +154,13 @@ static void OnLockCallbackRejected(const FunctionCallbackInfo<Value>& info) {
+ // Called when the promise returned from the user's callback resolves
+ static void OnIfAvailableFulfill(const FunctionCallbackInfo<Value>& info) {
+   HandleScope handle_scope(info.GetIsolate());
+-  USE(info.Data().As<Promise::Resolver>()->Resolve(
++  USE(info.DataV2().As<Value>().As<Promise::Resolver>()->Resolve(
+       info.GetIsolate()->GetCurrentContext(), info[0]));
+ }
+ 
+ // Called when the promise returned from the user's callback rejects
+ static void OnIfAvailableReject(const FunctionCallbackInfo<Value>& info) {
+-  USE(info.Data().As<Promise::Resolver>()->Reject(
++  USE(info.DataV2().As<Value>().As<Promise::Resolver>()->Reject(
+       info.GetIsolate()->GetCurrentContext(), info[0]));
+ }
+ 
 diff --git a/up/node/src/node_main_instance.cc b/nw/node/src/node_main_instance.cc
 index 04fd578..33c0055 100644
 --- a/up/node/src/node_main_instance.cc
@@ -13185,7 +13227,7 @@ index 63f01d5..6b488d9 100644
        exec_result_object->IsNull()) {
      return std::nullopt;
 diff --git a/up/node/src/node_util.cc b/nw/node/src/node_util.cc
-index 39523bd..ddb0c73 100644
+index 39523bd..eef86e7 100644
 --- a/up/node/src/node_util.cc
 +++ b/nw/node/src/node_util.cc
 @@ -369,7 +369,7 @@ static void DefineLazyPropertiesGetter(
@@ -13197,6 +13239,15 @@ index 39523bd..ddb0c73 100644
    if (!receiver_val->IsObject()) {
      THROW_ERR_INVALID_INVOCATION(isolate);
      return;
+@@ -382,7 +382,7 @@ static void DefineLazyPropertiesGetter(
+   }
+ 
+   Realm* realm = Realm::GetCurrent(context);
+-  Local<Value> arg = info.Data();
++  Local<Value> arg = info.DataV2().As<Value>();
+   Local<Value> require_result;
+   if (!realm->builtin_module_require()
+            ->Call(context, Null(isolate), 1, &arg)
 diff --git a/up/node/src/node_v8_platform-inl.h b/nw/node/src/node_v8_platform-inl.h
 index 0538b5f..a7abb11 100644
 --- a/up/node/src/node_v8_platform-inl.h
@@ -13272,7 +13323,7 @@ index 7d8d056..581520e 100644
    char* mem_data = static_cast<char*>(ab->Data());
    CHECK_NOT_NULL(mem_data);
 diff --git a/up/node/src/node_wasm_web_api.cc b/nw/node/src/node_wasm_web_api.cc
-index a49cab7..021d5ea 100644
+index a49cab7..347ed22 100644
 --- a/up/node/src/node_wasm_web_api.cc
 +++ b/nw/node/src/node_wasm_web_api.cc
 @@ -107,7 +107,7 @@ void WasmStreamingObject::Push(const FunctionCallbackInfo<Value>& args) {
@@ -13284,6 +13335,15 @@ index a49cab7..021d5ea 100644
      offset = view->ByteOffset();
      size = view->ByteLength();
    } else if (chunk->IsArrayBuffer()) [[likely]] {
+@@ -157,7 +157,7 @@ void StartStreamingCompilation(const FunctionCallbackInfo<Value>& info) {
+ 
+   // Create the wrapper object.
+   std::shared_ptr<WasmStreaming> streaming =
+-      WasmStreaming::Unpack(info.GetIsolate(), info.Data());
++      WasmStreaming::Unpack(info.GetIsolate(), info.DataV2().As<Value>());
+   Environment* env = Environment::GetCurrent(info);
+   Local<Object> obj;
+   if (!WasmStreamingObject::Create(env, streaming).ToLocal(&obj)) {
 diff --git a/nw/node/src/node_webkit.h b/nw/node/src/node_webkit.h
 new file mode 100644
 index 0000000..85e7d74
@@ -13718,6 +13778,26 @@ index 92b2e88..11c7751 100644
  
  // Records a clock sync event.
  #define TRACE_EVENT_CLOCK_SYNC_RECEIVER(sync_id)                               \
+diff --git a/up/node/src/tracing/trace_event_perfetto.h b/nw/node/src/tracing/trace_event_perfetto.h
+index 60add49..22fef95 100644
+--- a/up/node/src/tracing/trace_event_perfetto.h
++++ b/nw/node/src/tracing/trace_event_perfetto.h
+@@ -8,7 +8,15 @@
+ // For now most of Node.js uses legacy trace events.
+ #define PERFETTO_ENABLE_LEGACY_TRACE_EVENTS 1
+ 
++#if defined(BUILDING_NW_NODE)
++// nwjs: build against Chromium's perfetto (//third_party/perfetto) rather than
++// the SDK amalgamation in deps/perfetto. Chromium's copy is what libnw.so and
++// libv8_libplatform are compiled against, and linking both duplicates
++// perfetto::base::* and the client API.
++#include "perfetto/tracing.h"
++#else
+ #include "perfetto.h"
++#endif
+ 
+ #define TRACING_CATEGORY_NODE "node"
+ #define TRACING_CATEGORY_NODE1(one) TRACING_CATEGORY_NODE "." #one
 diff --git a/up/node/src/util-inl.h b/nw/node/src/util-inl.h
 index 7eb5eba..bee4388 100644
 --- a/up/node/src/util-inl.h

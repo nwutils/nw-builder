@@ -9,16 +9,16 @@
 set -euo pipefail
 
 NW_URI="https://github.com/nwjs"
-NW_VER=121.0
+NW_VER=122.0
 
 CHROMIUM_URI="https://github.com/chromium/chromium"
-CHROMIUM_VER="158.0.8127.90"
+CHROMIUM_VER="159.0.8154.59"
 
 NODE_URI="https://github.com/nodejs/node"
 NODE_VER="26.12.1"
 
 V8_URI="https://github.com/v8/v8"
-V8_VER="15.8.62.31"
+V8_VER="15.9.128.52"
 
 cd "$(dirname "$0")/.."
 
@@ -28,28 +28,6 @@ WORK_DIR="$PATCH_DIR/work"
 rm -rf "$WORK_DIR"
 mkdir -p "$WORK_DIR/nw" "$WORK_DIR/up"
 trap 'rm -rf "$WORK_DIR"' EXIT
-
-# Clones nwjs/$1 into nw/$2, using the release tag when nwjs publishes one.
-clone_nw() {
-    local repo="$1" name="$2" ref="main"
-    if git ls-remote --exit-code --tags "$NW_URI/$repo.git" "refs/tags/nw-v0.$NW_VER" > /dev/null; then
-        ref="nw-v0.$NW_VER"
-    fi
-    git clone --quiet --depth=1 --branch "$ref" "$NW_URI/$repo.git" "$WORK_DIR/nw/$name"
-    echo "nwjs/$repo $ref $(git -C "$WORK_DIR/nw/$name" rev-parse HEAD)"
-    rm -rf "$WORK_DIR/nw/$name/.git"
-}
-
-# Downloads tag $3 of $1 into up/$2. Retries, as GitHub rate limits large
-# archive downloads (HTTP 429).
-fetch_up() {
-    local uri="$1" name="$2" tag="$3"
-    mkdir "$WORK_DIR/up/$name"
-    curl -fsSL --retry 5 --retry-delay 60 --retry-all-errors \
-        -o "$WORK_DIR/$name.tar.gz" "$uri/archive/refs/tags/$tag.tar.gz"
-    tar -xzf "$WORK_DIR/$name.tar.gz" --strip-components=1 -C "$WORK_DIR/up/$name"
-    rm "$WORK_DIR/$name.tar.gz"
-}
 
 chromium_version() {
     awk -F= '{ v[$1] = $2 } END { print v["MAJOR"] "." v["MINOR"] "." v["BUILD"] "." v["PATCH"] }' "$1/chrome/VERSION"
@@ -61,6 +39,68 @@ node_version() {
 
 v8_version() {
     awk '$1 == "#define" { v[$2] = $3 } END { print v["V8_MAJOR_VERSION"] "." v["V8_MINOR_VERSION"] "." v["V8_BUILD_NUMBER"] "." v["V8_PATCH_LEVEL"] }' "$1/include/v8-version.h"
+}
+
+version_file_for() {
+    case "$1" in
+        chromium) echo "chrome/VERSION" ;;
+        node) echo "src/node_version.h" ;;
+        v8) echo "include/v8-version.h" ;;
+    esac
+}
+
+# Clones nwjs/$1 into nw/$2 at version $3. Uses the release tag when nwjs
+# publishes one; otherwise clones main and, if main has moved past the expected
+# version, searches recent history for the right commit.
+clone_nw() {
+    local repo="$1" name="$2" expected="$3" ref="main"
+    if git ls-remote --exit-code --tags "$NW_URI/$repo.git" "refs/tags/nw-v0.$NW_VER" > /dev/null; then
+        ref="nw-v0.$NW_VER"
+    fi
+    git clone --quiet --depth=1 --branch "$ref" "$NW_URI/$repo.git" "$WORK_DIR/nw/$name"
+
+    if [[ "$ref" == "main" ]]; then
+        local actual
+        actual=$("${name}_version" "$WORK_DIR/nw/$name")
+        if [[ "$actual" != "$expected" ]]; then
+            echo "nw/$name is $actual on main, searching for $expected..." >&2
+            local vfile sha found=false
+            vfile=$(version_file_for "$name")
+
+            local search="$WORK_DIR/.search-$name"
+            git clone --quiet --filter=blob:none --sparse --no-checkout \
+                --depth=50 "$NW_URI/$repo.git" "$search"
+            git -C "$search" sparse-checkout set "$vfile"
+            for sha in $(git -C "$search" log --format=%H main -- "$vfile"); do
+                git -C "$search" checkout --quiet "$sha" 2>/dev/null || continue
+                actual=$("${name}_version" "$search")
+                if [[ "$actual" == "$expected" ]]; then
+                    found=true
+                    break
+                fi
+            done
+            rm -rf "$search"
+
+            if ! $found; then
+                echo "Could not find nw/$name at version $expected in recent history" >&2
+                exit 1
+            fi
+            git -C "$WORK_DIR/nw/$name" fetch --quiet --depth=1 origin "$sha"
+            git -C "$WORK_DIR/nw/$name" checkout --quiet FETCH_HEAD
+        fi
+    fi
+
+    echo "nwjs/$repo $ref $(git -C "$WORK_DIR/nw/$name" rev-parse HEAD)"
+    rm -rf "$WORK_DIR/nw/$name/.git"
+}
+
+# Clones tag $3 of $1 into up/$2 via a shallow clone, avoiding the archive
+# download endpoint which is rate limited (HTTP 429) for large repos like
+# Chromium.
+fetch_up() {
+    local uri="$1" name="$2" tag="$3"
+    git clone --quiet --depth=1 --branch "$tag" "$uri.git" "$WORK_DIR/up/$name"
+    rm -rf "$WORK_DIR/up/$name/.git"
 }
 
 # Fails if the nw and up trees of $1 are not both at version $2.
@@ -93,9 +133,9 @@ make_patch() {
     mv "$WORK_DIR/$name.patch" "$PATCH_DIR/$name.patch"
 }
 
-clone_nw chromium.src chromium
-clone_nw node node
-clone_nw v8 v8
+clone_nw chromium.src chromium "$CHROMIUM_VER"
+clone_nw node node "$NODE_VER"
+clone_nw v8 v8 "$V8_VER"
 
 fetch_up "$CHROMIUM_URI" chromium "$CHROMIUM_VER"
 fetch_up "$NODE_URI" node "v$NODE_VER"
