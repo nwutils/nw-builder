@@ -29,13 +29,67 @@ rm -rf "$WORK_DIR"
 mkdir -p "$WORK_DIR/nw" "$WORK_DIR/up"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
-# Clones nwjs/$1 into nw/$2, using the release tag when nwjs publishes one.
+chromium_version() {
+    awk -F= '{ v[$1] = $2 } END { print v["MAJOR"] "." v["MINOR"] "." v["BUILD"] "." v["PATCH"] }' "$1/chrome/VERSION"
+}
+
+node_version() {
+    awk '$1 == "#define" { v[$2] = $3 } END { print v["NODE_MAJOR_VERSION"] "." v["NODE_MINOR_VERSION"] "." v["NODE_PATCH_VERSION"] }' "$1/src/node_version.h"
+}
+
+v8_version() {
+    awk '$1 == "#define" { v[$2] = $3 } END { print v["V8_MAJOR_VERSION"] "." v["V8_MINOR_VERSION"] "." v["V8_BUILD_NUMBER"] "." v["V8_PATCH_LEVEL"] }' "$1/include/v8-version.h"
+}
+
+version_file_for() {
+    case "$1" in
+        chromium) echo "chrome/VERSION" ;;
+        node) echo "src/node_version.h" ;;
+        v8) echo "include/v8-version.h" ;;
+    esac
+}
+
+# Clones nwjs/$1 into nw/$2 at version $3. Uses the release tag when nwjs
+# publishes one; otherwise clones main and, if main has moved past the expected
+# version, searches recent history for the right commit.
 clone_nw() {
-    local repo="$1" name="$2" ref="main"
+    local repo="$1" name="$2" expected="$3" ref="main"
     if git ls-remote --exit-code --tags "$NW_URI/$repo.git" "refs/tags/nw-v0.$NW_VER" > /dev/null; then
         ref="nw-v0.$NW_VER"
     fi
     git clone --quiet --depth=1 --branch "$ref" "$NW_URI/$repo.git" "$WORK_DIR/nw/$name"
+
+    if [[ "$ref" == "main" ]]; then
+        local actual
+        actual=$("${name}_version" "$WORK_DIR/nw/$name")
+        if [[ "$actual" != "$expected" ]]; then
+            echo "nw/$name is $actual on main, searching for $expected..." >&2
+            local vfile sha found=false
+            vfile=$(version_file_for "$name")
+
+            local search="$WORK_DIR/.search-$name"
+            git clone --quiet --filter=blob:none --sparse --no-checkout \
+                --depth=50 "$NW_URI/$repo.git" "$search"
+            git -C "$search" sparse-checkout set "$vfile"
+            for sha in $(git -C "$search" log --format=%H main -- "$vfile"); do
+                git -C "$search" checkout --quiet "$sha" 2>/dev/null || continue
+                actual=$("${name}_version" "$search")
+                if [[ "$actual" == "$expected" ]]; then
+                    found=true
+                    break
+                fi
+            done
+            rm -rf "$search"
+
+            if ! $found; then
+                echo "Could not find nw/$name at version $expected in recent history" >&2
+                exit 1
+            fi
+            git -C "$WORK_DIR/nw/$name" fetch --quiet --depth=1 origin "$sha"
+            git -C "$WORK_DIR/nw/$name" checkout --quiet FETCH_HEAD
+        fi
+    fi
+
     echo "nwjs/$repo $ref $(git -C "$WORK_DIR/nw/$name" rev-parse HEAD)"
     rm -rf "$WORK_DIR/nw/$name/.git"
 }
@@ -47,18 +101,6 @@ fetch_up() {
     local uri="$1" name="$2" tag="$3"
     git clone --quiet --depth=1 --branch "$tag" "$uri.git" "$WORK_DIR/up/$name"
     rm -rf "$WORK_DIR/up/$name/.git"
-}
-
-chromium_version() {
-    awk -F= '{ v[$1] = $2 } END { print v["MAJOR"] "." v["MINOR"] "." v["BUILD"] "." v["PATCH"] }' "$1/chrome/VERSION"
-}
-
-node_version() {
-    awk '$1 == "#define" { v[$2] = $3 } END { print v["NODE_MAJOR_VERSION"] "." v["NODE_MINOR_VERSION"] "." v["NODE_PATCH_VERSION"] }' "$1/src/node_version.h"
-}
-
-v8_version() {
-    awk '$1 == "#define" { v[$2] = $3 } END { print v["V8_MAJOR_VERSION"] "." v["V8_MINOR_VERSION"] "." v["V8_BUILD_NUMBER"] "." v["V8_PATCH_LEVEL"] }' "$1/include/v8-version.h"
 }
 
 # Fails if the nw and up trees of $1 are not both at version $2.
@@ -91,9 +133,9 @@ make_patch() {
     mv "$WORK_DIR/$name.patch" "$PATCH_DIR/$name.patch"
 }
 
-clone_nw chromium.src chromium
-clone_nw node node
-clone_nw v8 v8
+clone_nw chromium.src chromium "$CHROMIUM_VER"
+clone_nw node node "$NODE_VER"
+clone_nw v8 v8 "$V8_VER"
 
 fetch_up "$CHROMIUM_URI" chromium "$CHROMIUM_VER"
 fetch_up "$NODE_URI" node "v$NODE_VER"
