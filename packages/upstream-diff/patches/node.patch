@@ -9426,7 +9426,7 @@ index 5334b8a..6c19ee7 100644
          [ 'debug_node=="true"', {
            'cflags!': [ '-O3' ],
 diff --git a/up/node/node.gypi b/nw/node/node.gypi
-index 9eb972a..c1ed113 100644
+index 9eb972a..ca7ab45 100644
 --- a/up/node/node.gypi
 +++ b/nw/node/node.gypi
 @@ -29,7 +29,7 @@
@@ -9618,7 +9618,7 @@ index 9eb972a..c1ed113 100644
      }],
      [ 'debug_node=="true"', {
        'cflags!': [ '-O3' ],
-@@ -358,6 +422,61 @@
+@@ -358,6 +422,67 @@
          ],
        },
      }],
@@ -9636,7 +9636,9 @@ index 9eb972a..c1ed113 100644
 +          '<(PRODUCT_DIR)/../nw/nwjs\\ Framework.framework/nwjs\\ Framework',
 +                  '-Wl,-force_load <(V8_LIBBASE)',
 +                  '-Wl,-force_load <(LIBABSL)',
-+                  '-Wl,-force_load <(LIBCXXABI)',
++                  # nwjs: Chromium 160 links the system libc++abi on Apple
++                  # (no hermetic libc++abi.a is built there any more).
++                  '-lc++abi',
 +                  '-Wl,-force_load <(V8_PLTFRM)',
 +                  '-Wl,-force_load <(LIBPERFETTO)',
 +        ],
@@ -9672,6 +9674,10 @@ index 9eb972a..c1ed113 100644
 +                 '-Wl,-force_load <(V8_LIBBASE)',
 +                 '-Wl,-force_load <(LIBABSL)',
 +                 '-Wl,-force_load <(LIBCXX)',
++                 # nwjs: libc++ needs the libc++abi symbols it used to get from the
++                 # framework (e.g. __cxa_rethrow_primary_exception); Apple now uses
++                 # the system libc++abi.dylib.
++                 '-lc++abi',
 +                 '-Wl,-force_load <(V8_PLTFRM)',
 +                 '-Wl,-force_load <(LIBPERFETTO)',
 +       ],
@@ -9680,7 +9686,7 @@ index 9eb972a..c1ed113 100644
      [ 'coverage=="true" and node_shared=="false" and OS in "mac freebsd linux openharmony"', {
        'cflags!': [ '-O3' ],
        'ldflags': [ '--coverage',
-@@ -397,7 +516,8 @@
+@@ -397,7 +522,8 @@
      }],
      [ 'OS in "freebsd linux openharmony"', {
        'ldflags': [ '-Wl,-z,relro',
@@ -9690,7 +9696,7 @@ index 9eb972a..c1ed113 100644
      }],
      [ 'node_use_openssl=="true"', {
        'defines': [ 'HAVE_OPENSSL=1' ],
-@@ -408,7 +528,7 @@
+@@ -408,7 +534,7 @@
              './deps/openssl/openssl.gyp:openssl',
  
              # For tests
@@ -9699,7 +9705,7 @@ index 9eb972a..c1ed113 100644
            ],
            'conditions': [
              # -force_load or --whole-archive are not applicable for
-@@ -416,22 +536,22 @@
+@@ -416,22 +542,22 @@
              [ 'force_load=="true"', {
                'xcode_settings': {
                  'OTHER_LDFLAGS': [
@@ -14006,7 +14012,7 @@ index 223ce47..5dd096a 100644
      # On Windows, we can't create a relative path to a different drive, so just
      # use the absolute path.
 diff --git a/up/node/tools/gyp/pylib/gyp/generator/ninja.py b/nw/node/tools/gyp/pylib/gyp/generator/ninja.py
-index 3ceaf47..868b766 100644
+index 3ceaf47..1e16ba2 100644
 --- a/up/node/tools/gyp/pylib/gyp/generator/ninja.py
 +++ b/nw/node/tools/gyp/pylib/gyp/generator/ninja.py
 @@ -89,8 +89,12 @@ def Define(d, flavor):
@@ -14058,6 +14064,55 @@ index 3ceaf47..868b766 100644
              master_ninja.variable("cl_" + arch, command)
  
      cc = GetEnvironFallback(["CC_target", "CC"], cc)
+@@ -2396,12 +2410,20 @@ def GenerateOutputForConfig(target_list, target_dicts, data, params, config_name
+ 
+     deps = "msvc" if flavor == "win" else "gcc"
+ 
++    # nwjs: -MMD omits headers reached through -isystem from the depfile. The
++    # node build compiles against Chromium libc++ headers, which are passed
++    # with -isystem; when those headers change (libc++ roll in a Chromium
++    # upgrade) ninja would keep stale node objects referencing symbols the new
++    # libc++ no longer provides (e.g. __assign_no_alias, undefined at runtime
++    # from libnode.so). Always use -MD here so the depfiles include them.
++    md = "-MD"
++
+     if flavor != "win":
+         master_ninja.rule(
+             "cc",
+             description="CC $out",
+             command=(
+-                "$cc -MMD -MF $out.d $defines $includes $cflags $cflags_c "
++                "$cc " + md + " -MF $out.d $defines $includes $cflags $cflags_c "
+                 "$cflags_pch_c -c $in -o $out"
+             ),
+             depfile="$out.d",
+@@ -2418,7 +2440,7 @@ def GenerateOutputForConfig(target_list, target_dicts, data, params, config_name
+             "cxx",
+             description="CXX $out",
+             command=(
+-                "$cxx -MMD -MF $out.d $defines $includes $cflags $cflags_cc "
++                "$cxx " + md + " -MF $out.d $defines $includes $cflags $cflags_cc "
+                 "$cflags_pch_cc -c $in -o $out"
+             ),
+             depfile="$out.d",
+@@ -2565,7 +2587,7 @@ def GenerateOutputForConfig(target_list, target_dicts, data, params, config_name
+             "objc",
+             description="OBJC $out",
+             command=(
+-                "$cc -MMD -MF $out.d $defines $includes $cflags $cflags_objc "
++                "$cc " + md + " -MF $out.d $defines $includes $cflags $cflags_objc "
+                 "$cflags_pch_objc -c $in -o $out"
+             ),
+             depfile="$out.d",
+@@ -2575,7 +2597,7 @@ def GenerateOutputForConfig(target_list, target_dicts, data, params, config_name
+             "objcxx",
+             description="OBJCXX $out",
+             command=(
+-                "$cxx -MMD -MF $out.d $defines $includes $cflags $cflags_objcc "
++                "$cxx " + md + " -MF $out.d $defines $includes $cflags $cflags_objcc "
+                 "$cflags_pch_objcc -c $in -o $out"
+             ),
+             depfile="$out.d",
 diff --git a/up/node/tools/gyp/pylib/gyp/msvs_emulation.py b/nw/node/tools/gyp/pylib/gyp/msvs_emulation.py
 index 84e0b4f..12fd55f 100644
 --- a/up/node/tools/gyp/pylib/gyp/msvs_emulation.py
