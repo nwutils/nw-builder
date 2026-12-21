@@ -4,10 +4,10 @@ Understand how NW.js changes upstream behaviour.
 
 ## Versions
 
-- NW: 0.122.0
-- Chromium: 159.0.8154.59
+- NW: 0.123.0
+- Chromium: 160.0.8195.45
 - Node: 26.12.1
-- V8: 15.9.128.52
+- V8: 16.0.141.27
 
 ## Patching process
 
