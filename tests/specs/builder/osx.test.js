@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { after, before, describe, it } from "node:test";
 
 import * as nw from "nw";
-import { parse } from "plist";
+import { build, parse } from "plist";
 
 import setOsxConfig from "../../../packages/builder/src/osx.js";
 import util from "../../../packages/nw-builder/src/util.js";
@@ -328,3 +329,102 @@ describe(
     });
   },
 );
+
+describe("bld/setOsxConfig helper layouts", function () {
+  const chromiumVersion = "1.2.3.4";
+  const baseHelpers = ["", " (Alerts)", " (GPU)", " (Renderer)"];
+  const aperitifHelpers = [
+    " (Aperitif)",
+    " (Aperitif Alerts)",
+    " (Aperitif GPU)",
+    " (Aperitif Renderer)",
+  ];
+
+  for (const { version, suffixes } of [
+    { version: "0.119.0", suffixes: baseHelpers },
+    { version: "0.122.0", suffixes: [...baseHelpers, ...aperitifHelpers] },
+    { version: "0.123.0", suffixes: baseHelpers },
+  ]) {
+    it(`updates the main and helper apps of NW.js ${version}`, async function (t) {
+      const outDir = await fs.promises.mkdtemp(
+        path.join(os.tmpdir(), "nwutils-osx-"),
+      );
+      t.after(() => fs.promises.rm(outDir, { recursive: true, force: true }));
+
+      /**
+       * Write the parts of an app bundle that `setOsxConfig` changes.
+       * @param {string} appDir Path to the `.app`
+       * @param {string} name   Executable name
+       */
+      async function writeApp(appDir, name) {
+        await fs.promises.mkdir(path.join(appDir, "Contents", "MacOS"), {
+          recursive: true,
+        });
+        await fs.promises.writeFile(
+          path.join(appDir, "Contents", "MacOS", name),
+          "",
+        );
+        await fs.promises.writeFile(
+          path.join(appDir, "Contents", "Info.plist"),
+          build({ CFBundleExecutable: name }),
+        );
+      }
+
+      const nwjsApp = path.join(outDir, "nwjs.app");
+      const helpersDir = path.join(
+        "Contents",
+        "Frameworks",
+        "nwjs Framework.framework",
+        "Versions",
+        chromiumVersion,
+        "Helpers",
+      );
+      await writeApp(nwjsApp, "nwjs");
+      for (const suffix of suffixes) {
+        const name = `nwjs Helper${suffix}`;
+        await writeApp(path.join(nwjsApp, helpersDir, `${name}.app`), name);
+      }
+      const enLproj = path.join(nwjsApp, "Contents", "Resources", "en.lproj");
+      await fs.promises.mkdir(enLproj, { recursive: true });
+      await fs.promises.writeFile(path.join(enLproj, "InfoPlist.strings"), "");
+
+      await setOsxConfig({
+        version,
+        app: /** @type {any} */ ({
+          name: "Demo",
+          CFBundleIdentifier: "io.nwutils.demo",
+        }),
+        outDir,
+        releaseInfo: { components: { chromium: chromiumVersion } },
+      });
+
+      const demoApp = path.join(outDir, "Demo.app");
+      const apps = [
+        { dir: demoApp, name: "Demo" },
+        ...suffixes.map((suffix) => ({
+          dir: path.join(demoApp, helpersDir, `Demo Helper${suffix}.app`),
+          name: `Demo Helper${suffix}`,
+        })),
+      ];
+      for (const { dir, name } of apps) {
+        const infoPlist = /** @type {any} */ (
+          parse(
+            await fs.promises.readFile(
+              path.join(dir, "Contents", "Info.plist"),
+              "utf-8",
+            ),
+          )
+        );
+        assert.strictEqual(infoPlist.CFBundleExecutable, name);
+        assert.strictEqual(
+          fs.existsSync(path.join(dir, "Contents", "MacOS", name)),
+          true,
+        );
+      }
+      assert.strictEqual(
+        (await fs.promises.readdir(path.join(demoApp, helpersDir))).length,
+        suffixes.length,
+      );
+    });
+  }
+});
