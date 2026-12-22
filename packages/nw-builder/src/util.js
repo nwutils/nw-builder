@@ -682,9 +682,8 @@ export const parse = async (options, pkg) => {
       options.app.CFBundleDisplayName ?? pkg.name;
     options.app.CFBundleSpokenName = options.app.CFBundleSpokenName ?? pkg.name;
     options.app.CFBundleShortVersionString =
-      options.app.CFBundleVersion ?? pkg.version;
-    options.app.CFBundleVersion =
       options.app.CFBundleShortVersionString ?? pkg.version;
+    options.app.CFBundleVersion = options.app.CFBundleVersion ?? pkg.version;
     options.app.NSHumanReadableCopyright =
       options.app.NSHumanReadableCopyright ?? undefined;
     options.app.NSLocalNetworkUsageDescription =

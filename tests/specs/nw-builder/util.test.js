@@ -506,6 +506,31 @@ describe("util/parse", function () {
     assert.strictEqual(newOptions.app.icon, ".");
   });
 
+  it("keeps CFBundleVersion and CFBundleShortVersionString apart on osx", async function () {
+    for (const { app, build, short } of [
+      { app: {}, build: "1.0.0", short: "1.0.0" },
+      { app: { CFBundleVersion: "7" }, build: "7", short: "1.0.0" },
+      {
+        app: { CFBundleShortVersionString: "2.0" },
+        build: "1.0.0",
+        short: "2.0",
+      },
+      {
+        app: { CFBundleVersion: "7", CFBundleShortVersionString: "2.0" },
+        build: "7",
+        short: "2.0",
+      },
+    ]) {
+      /* `nwbuild` parses twice: before and after reading the manifest. */
+      const options = await util.parse(
+        await util.parse({ mode: "build", platform: "osx", app }, {}),
+        { name: "Demo", version: "1.0.0" },
+      );
+      assert.strictEqual(options.app.CFBundleVersion, build);
+      assert.strictEqual(options.app.CFBundleShortVersionString, short);
+    }
+  });
+
   it("defaults format to AppImage in package mode on linux", async function () {
     const newOptions = await util.parse(
       { mode: "package", platform: "linux" },
