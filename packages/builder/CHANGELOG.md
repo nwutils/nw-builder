@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.2](https://github.com/nwutils/nw-builder/compare/@nwutils/builder-v0.4.1...@nwutils/builder-v0.4.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **builder:** rename the Aperitif helpers only when they exist ([#1815](https://github.com/nwutils/nw-builder/issues/1815)) ([9a7f900](https://github.com/nwutils/nw-builder/commit/9a7f900e89eb612a52c01f540c2e74fa2ae6c2a1))
+
 ## [0.4.1](https://github.com/nwutils/nw-builder/compare/@nwutils/builder-v0.4.0...@nwutils/builder-v0.4.1) (2026-12-03)
 
 

@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](http://semver.org/) using [Con
 
 Since `v4.6.0`, we have switched to automated releases and this file does not need to be manually updated.
 
+## [4.28.1](https://github.com/nwutils/nw-builder/compare/nw-builder-v4.28.0...nw-builder-v4.28.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **nw-builder:** default LSFileQuarantineEnabled to false ([#1816](https://github.com/nwutils/nw-builder/issues/1816)) ([4f5d5b3](https://github.com/nwutils/nw-builder/commit/4f5d5b36d2b2529aaa742c4737e48f86b02872b8))
+* **nw-builder:** stop crossing CFBundleVersion and CFBundleShortVersionString ([#1817](https://github.com/nwutils/nw-builder/issues/1817)) ([b92db6c](https://github.com/nwutils/nw-builder/commit/b92db6ccffd48f75e9d481481715b5d013763f9b))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @nwutils/builder bumped from ^0.4.1 to ^0.4.2
+
 ## [4.28.0](https://github.com/nwutils/nw-builder/compare/nw-builder-v4.27.0...nw-builder-v4.28.0) (2026-12-03)
 
 
