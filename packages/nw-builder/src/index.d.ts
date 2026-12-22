@@ -297,7 +297,7 @@ export interface OsxAppOptions {
    * @experimental
    */
   protocols?: string[];
-  /** A Boolean value indicating whether the files this app creates are quarantined by default. */
+  /** A Boolean value indicating whether the files this app creates are quarantined by default. Defaults to `false`. */
   LSFileQuarantineEnabled?: boolean;
 }
 
