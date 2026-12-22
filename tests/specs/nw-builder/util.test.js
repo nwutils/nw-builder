@@ -501,6 +501,24 @@ describe("util/parse", function () {
   });
 
   // It is the job of the respective `set<platformName>Config` to resolve the app.icon path
+  it("defaults app.LSFileQuarantineEnabled to false on osx", async function () {
+    for (const [value, expected] of [
+      [undefined, false],
+      [false, false],
+      [true, true],
+    ]) {
+      const options = await util.parse(
+        {
+          mode: "build",
+          platform: "osx",
+          app: { LSFileQuarantineEnabled: value },
+        },
+        { name: "Demo", version: "1.0.0" },
+      );
+      assert.strictEqual(options.app.LSFileQuarantineEnabled, expected);
+    }
+  });
+
   it("doesnt resolve app.icon", async function () {
     const newOptions = await util.parse({ app: { icon: "." } }, {});
     assert.strictEqual(newOptions.app.icon, ".");

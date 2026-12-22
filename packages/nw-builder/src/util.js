@@ -688,7 +688,8 @@ export const parse = async (options, pkg) => {
       options.app.NSHumanReadableCopyright ?? undefined;
     options.app.NSLocalNetworkUsageDescription =
       options.app.NSLocalNetworkUsageDescription ?? undefined;
-    options.app.LSFileQuarantineEnabled ?? false;
+    options.app.LSFileQuarantineEnabled =
+      options.app.LSFileQuarantineEnabled ?? false;
   }
 
   return { ...options };
