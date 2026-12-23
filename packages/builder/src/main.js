@@ -270,7 +270,7 @@ async function build({
 
 /**
  * @param  {object}                        options
- * @param  {object}                        options.nwPkg            Manifest built into the output NW.js app
+ * @param  {Record<string, any>}           options.nwPkg            Manifest built into the output NW.js app
  * @param  {boolean | string | object}     options.managedManifest  Managed manifest mode
  * @param  {string}                        options.outDir            Output directory
  * @param  {"linux" | "osx" | "win"}       options.platform          Target platform
@@ -284,7 +284,8 @@ const manageManifest = async ({ nwPkg, managedManifest, outDir, platform }) => {
   }
 
   if (typeof managedManifest === "object") {
-    manifest = managedManifest;
+    /* Copy, so the caller's object can be reused for other builds. */
+    manifest = { ...managedManifest };
   }
 
   if (typeof managedManifest === "string") {
@@ -295,6 +296,10 @@ const manageManifest = async ({ nwPkg, managedManifest, outDir, platform }) => {
     manifest.devDependencies = undefined;
   }
   manifest.packageManager = manifest.packageManager ?? "npm@*";
+  /* NW.js finds the renamed MacOS Helper apps through `product_string`: without it the app crashes on launch. */
+  if (platform === "osx") {
+    manifest.product_string = nwPkg.product_string;
+  }
 
   await fs.promises.writeFile(
     path.resolve(
