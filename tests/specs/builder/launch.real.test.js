@@ -13,8 +13,6 @@ import util from "../../../packages/nw-builder/src/util.js";
 
 import rootManifest from "../../../package.json" with { type: "json" };
 
-const repoRoot = path.resolve(import.meta.dirname, "..", "..", "..");
-
 /*
  * End to end: builds a real NW.js MacOS app and starts it. NW.js crashes on
  * launch when it can't find the renamed Helper apps, so a page that loads shows
@@ -38,7 +36,7 @@ describe(
       arch,
       downloadUrl: "https://dl.nwjs.io",
       manifestUrl: "https://nwjs.io/versions.json",
-      cacheDir: path.join(repoRoot, "tests/fixtures/builder/cache"),
+      cacheDir: "",
       cache: true,
       ffmpeg: false,
       nativeAddon: false,
@@ -66,6 +64,8 @@ describe(
           };
         </script>`,
       );
+      /* Not shared: test files run in parallel, and downloads to one cache corrupt each other. */
+      nwOptions.cacheDir = path.join(tmpDir, "cache");
       await get(nwOptions);
       releaseInfo = await util.getReleaseInfo(
         version,
