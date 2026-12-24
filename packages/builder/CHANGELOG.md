@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.3](https://github.com/nwutils/nw-builder/compare/@nwutils/builder-v0.4.2...@nwutils/builder-v0.4.3) (2026-12-24)
+
+
+### Bug Fixes
+
+* **builder:** keep product_string with a managedManifest object or file ([#1819](https://github.com/nwutils/nw-builder/issues/1819)) ([8870cf3](https://github.com/nwutils/nw-builder/commit/8870cf3060657e8dcd7d38e88559b8ca3b415f91))
+
+
+### Chores
+
+* **deps:** bump the npm group with 6 updates ([#1822](https://github.com/nwutils/nw-builder/issues/1822)) ([88c9d20](https://github.com/nwutils/nw-builder/commit/88c9d206840f2fa7a70de605213b5e7477f0cfe5))
+
 ## [0.4.2](https://github.com/nwutils/nw-builder/compare/@nwutils/builder-v0.4.1...@nwutils/builder-v0.4.2) (2026-12-22)
 
 

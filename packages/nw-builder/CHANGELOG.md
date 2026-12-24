@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](http://semver.org/) using [Con
 
 Since `v4.6.0`, we have switched to automated releases and this file does not need to be manually updated.
 
+## [4.28.2](https://github.com/nwutils/nw-builder/compare/nw-builder-v4.28.1...nw-builder-v4.28.2) (2026-12-24)
+
+
+### Chores
+
+* **deps:** bump the npm group with 6 updates ([#1822](https://github.com/nwutils/nw-builder/issues/1822)) ([88c9d20](https://github.com/nwutils/nw-builder/commit/88c9d206840f2fa7a70de605213b5e7477f0cfe5))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @nwutils/builder bumped from ^0.4.2 to ^0.4.3
+    * @nwutils/getter bumped from ^0.3.4 to ^0.3.5
+    * @nwutils/packager bumped from ^0.11.0 to ^0.11.1
+
 ## [4.28.1](https://github.com/nwutils/nw-builder/compare/nw-builder-v4.28.0...nw-builder-v4.28.1) (2026-12-22)
 
 
