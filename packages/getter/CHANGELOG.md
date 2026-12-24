@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.5](https://github.com/nwutils/nw-builder/compare/@nwutils/getter-v0.3.4...@nwutils/getter-v0.3.5) (2026-12-24)
+
+
+### Chores
+
+* **deps:** bump the npm group with 5 updates ([#1808](https://github.com/nwutils/nw-builder/issues/1808)) ([273c69d](https://github.com/nwutils/nw-builder/commit/273c69d7289bc737b3815d3f062370c54b72117b))
+* **deps:** bump the npm group with 6 updates ([#1822](https://github.com/nwutils/nw-builder/issues/1822)) ([88c9d20](https://github.com/nwutils/nw-builder/commit/88c9d206840f2fa7a70de605213b5e7477f0cfe5))
+* **deps:** bump the npm group with 7 updates ([#1812](https://github.com/nwutils/nw-builder/issues/1812)) ([602f5b4](https://github.com/nwutils/nw-builder/commit/602f5b41dedc4ee097baebcb0901dc8b2e1f1f12))
+
 ## [0.3.4](https://github.com/nwutils/nw-builder/compare/@nwutils/getter-v0.3.3...@nwutils/getter-v0.3.4) (2026-12-03)
 
 

@@ -1,10 +1,10 @@
 {
-  "packages/nw-builder": "4.28.1",
-  "packages/builder": "0.4.2",
-  "packages/cli": "0.1.7",
-  "packages/doctor": "0.1.6",
-  "packages/getter": "0.3.4",
+  "packages/nw-builder": "4.28.2",
+  "packages/builder": "0.4.3",
+  "packages/cli": "0.1.8",
+  "packages/doctor": "0.1.7",
+  "packages/getter": "0.3.5",
   "packages/runner": "0.2.8",
-  "packages/packager": "0.11.0",
+  "packages/packager": "0.11.1",
   "packages/build-tools": "0.4.0"
 }
