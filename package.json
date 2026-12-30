@@ -41,10 +41,10 @@
     "@types/yauzl-promise": "^4.0.1",
     "@types/zip-stream": "^7.0.0",
     "eslint": "^10.17.0",
-    "eslint-plugin-jsdoc": "^65.9.0",
+    "eslint-plugin-jsdoc": "^65.10.4",
     "eslint-plugin-simple-import-sort": "^14.0.0",
-    "globals": "^17.15.0",
-    "nw": "^0.122.0",
+    "globals": "^17.15.1",
+    "nw": "^0.123.0",
     "prettier": "^3.10.3",
     "selenium-webdriver": "^4.55.0",
     "typescript": "6.0.3"
