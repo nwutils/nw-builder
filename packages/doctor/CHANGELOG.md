@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.8](https://github.com/nwutils/nw-builder/compare/@nwutils/doctor-v0.1.7...@nwutils/doctor-v0.1.8) (2026-12-31)
+
+
+### Chores
+
+* **deps:** bump the npm group with 5 updates ([#1823](https://github.com/nwutils/nw-builder/issues/1823)) ([4f262f5](https://github.com/nwutils/nw-builder/commit/4f262f55e8bdc4de6ccff9733563f98b12c762e9))
+
 ## [0.1.7](https://github.com/nwutils/nw-builder/compare/@nwutils/doctor-v0.1.6...@nwutils/doctor-v0.1.7) (2026-12-24)
 
 

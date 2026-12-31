@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.2](https://github.com/nwutils/nw-builder/compare/@nwutils/packager-v0.11.1...@nwutils/packager-v0.11.2) (2026-12-31)
+
+
+### Chores
+
+* **deps:** bump the npm group with 5 updates ([#1823](https://github.com/nwutils/nw-builder/issues/1823)) ([4f262f5](https://github.com/nwutils/nw-builder/commit/4f262f55e8bdc4de6ccff9733563f98b12c762e9))
+
 ## [0.11.1](https://github.com/nwutils/nw-builder/compare/@nwutils/packager-v0.11.0...@nwutils/packager-v0.11.1) (2026-12-24)
 
 
