@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.9](https://github.com/nwutils/nw-builder/compare/@nwutils/cli-v0.1.8...@nwutils/cli-v0.1.9) (2026-12-31)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @nwutils/getter bumped from ^0.3.5 to ^0.3.6
+
 ## [0.1.8](https://github.com/nwutils/nw-builder/compare/@nwutils/cli-v0.1.7...@nwutils/cli-v0.1.8) (2026-12-24)
 
 

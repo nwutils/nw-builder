@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.4](https://github.com/nwutils/nw-builder/compare/@nwutils/builder-v0.4.3...@nwutils/builder-v0.4.4) (2026-12-31)
+
+
+### Chores
+
+* **deps:** bump plist from 5.2.2 to 6.0.2 ([#1824](https://github.com/nwutils/nw-builder/issues/1824)) ([66d5ada](https://github.com/nwutils/nw-builder/commit/66d5ada4f7489808c6445b2d4d74b62a140b1b8d))
+* **deps:** bump the npm group with 5 updates ([#1823](https://github.com/nwutils/nw-builder/issues/1823)) ([4f262f5](https://github.com/nwutils/nw-builder/commit/4f262f55e8bdc4de6ccff9733563f98b12c762e9))
+
 ## [0.4.3](https://github.com/nwutils/nw-builder/compare/@nwutils/builder-v0.4.2...@nwutils/builder-v0.4.3) (2026-12-24)
 
 
